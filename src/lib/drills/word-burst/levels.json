@@ -1,0 +1,39 @@
+{
+  "standardLevel": 1,
+  "startFromBaseline": [
+    {
+      "atLeast": 0,
+      "level": 1
+    },
+    {
+      "atLeast": 10,
+      "level": 2
+    },
+    {
+      "atLeast": 20,
+      "level": 3
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "tier": 1,
+      "seconds": 60
+    },
+    {
+      "level": 2,
+      "tier": 2,
+      "seconds": 60
+    },
+    {
+      "level": 3,
+      "tier": 3,
+      "seconds": 60
+    },
+    {
+      "level": 4,
+      "tier": 4,
+      "seconds": 60
+    }
+  ]
+}

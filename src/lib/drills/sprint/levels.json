@@ -1,0 +1,120 @@
+{
+  "standardLevel": 5,
+  "startFromBaseline": [
+    {
+      "atLeast": 0,
+      "level": 1
+    },
+    {
+      "atLeast": 10,
+      "level": 2
+    },
+    {
+      "atLeast": 20,
+      "level": 3
+    },
+    {
+      "atLeast": 30,
+      "level": 4
+    },
+    {
+      "atLeast": 40,
+      "level": 5
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "ops": [
+        "+",
+        "-"
+      ],
+      "addMin": 1,
+      "addMax": 9,
+      "mulAMax": 9,
+      "mulBMax": 9,
+      "seconds": 60
+    },
+    {
+      "level": 2,
+      "ops": [
+        "+",
+        "-"
+      ],
+      "addMin": 2,
+      "addMax": 20,
+      "mulAMax": 9,
+      "mulBMax": 20,
+      "seconds": 60
+    },
+    {
+      "level": 3,
+      "ops": [
+        "+",
+        "-",
+        "*"
+      ],
+      "addMin": 2,
+      "addMax": 50,
+      "mulAMax": 9,
+      "mulBMax": 12,
+      "seconds": 90
+    },
+    {
+      "level": 4,
+      "ops": [
+        "+",
+        "-",
+        "*",
+        "/"
+      ],
+      "addMin": 2,
+      "addMax": 100,
+      "mulAMax": 12,
+      "mulBMax": 50,
+      "seconds": 120
+    },
+    {
+      "level": 5,
+      "ops": [
+        "+",
+        "-",
+        "*",
+        "/"
+      ],
+      "addMin": 2,
+      "addMax": 100,
+      "mulAMax": 12,
+      "mulBMax": 100,
+      "seconds": 120
+    },
+    {
+      "level": 6,
+      "ops": [
+        "+",
+        "-",
+        "*",
+        "/"
+      ],
+      "addMin": 2,
+      "addMax": 200,
+      "mulAMax": 15,
+      "mulBMax": 100,
+      "seconds": 120
+    },
+    {
+      "level": 7,
+      "ops": [
+        "+",
+        "-",
+        "*",
+        "/"
+      ],
+      "addMin": 2,
+      "addMax": 500,
+      "mulAMax": 20,
+      "mulBMax": 200,
+      "seconds": 120
+    }
+  ]
+}
