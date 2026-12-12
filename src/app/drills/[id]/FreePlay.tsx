@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { getDrillRuns, getSkillStates, getTestResults, upsertSkillState } from "@/lib/db/queries";
+import { getDrillRuns, getTestResults, upsertSkillState } from "@/lib/db/queries";
+import { ensureSkillStates } from "@/lib/db/setup";
 import { recordRun, type RecordedRun } from "@/lib/db/record-run";
 import { DRILLS } from "@/lib/drills/registry";
 import type { DrillId, DrillMode, DrillResult } from "@/lib/drills/types";
-import { dayOneScores } from "@/lib/engine/battery";
+import { batteryStatus, dayOneScores } from "@/lib/engine/battery";
 import { useLoad } from "@/lib/use-load";
 import { DRILL_COMPONENTS } from "@/components/drills";
 import { ResultsScreen } from "@/components/drill/ResultsScreen";
@@ -17,26 +18,36 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   const def = DRILLS[drillId];
   const { data, error, reload } = useLoad(async () => {
     const sb = createClient();
-    const [runs, states, results] = await Promise.all([getDrillRuns(sb, drillId), getSkillStates(sb), getTestResults(sb)]);
-    return { runs, state: states[drillId], dayOne: dayOneScores(results)[drillId] };
+    const [runs, results] = await Promise.all([getDrillRuns(sb, drillId), getTestResults(sb)]);
+    const baselineComplete = batteryStatus(results, new Date()).baselineComplete;
+    const dayOne = dayOneScores(results);
+    const states = baselineComplete ? await ensureSkillStates(sb, dayOne) : null;
+    return { runs, baselineComplete, state: states?.[drillId] ?? null, dayOne: dayOne[drillId] };
   });
   const [playing, setPlaying] = useState<{ mode: DrillMode; key: number } | null>(null);
   const [last, setLast] = useState<{ result: DrillResult; recorded: RecordedRun } | null>(null);
   const [saveError, setSaveError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   if (error) return <Page title={def.name}><ErrorText>{error}</ErrorText></Page>;
   if (!data) return <Page title={def.name}><Loading /></Page>;
+  if (!data.baselineComplete) {
+    return <Page title={def.name}><p>Finish your baseline test first. It becomes your Day One.</p><LinkButton href="/baseline">Go to baseline</LinkButton></Page>;
+  }
   const level = data.state?.currentLevel ?? 1;
 
   async function onFinish(result: DrillResult) {
     if (!data) return;
+    // Unmount the drill before saving, so it cannot finish a second time.
+    setPlaying(null);
+    setSaving(true);
     try {
       const recorded = await recordRun(createClient(), result, null, data.state, data.runs, data.dayOne);
       setLast({ result, recorded });
     } catch (e) {
       setSaveError((e as Error).message);
     }
-    setPlaying(null);
+    setSaving(false);
   }
 
   async function levelUp() {
@@ -44,6 +55,8 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
     await upsertSkillState(createClient(), { ...last.recorded.state, currentLevel: last.recorded.state.currentLevel + 1 });
     setLast({ ...last, recorded: { ...last.recorded, offerLevelUp: false } });
   }
+
+  if (saving) return <Page><p>Saving…</p></Page>;
 
   if (playing) {
     const Drill = DRILL_COMPONENTS[drillId];

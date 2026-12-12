@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLevelParams } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
-import { isValidTrial, randomForeperiod, scoreSnap, type SnapTrial } from "@/lib/drills/snap/snap";
+import { isValidTrial, randomForeperiod, scoreSnap, snapRunOutcome, type SnapTrial } from "@/lib/drills/snap/snap";
 import { createRng } from "@/lib/random";
 import type { DrillProps, TrialRecord } from "@/lib/drills/types";
 import { DrillFrame } from "@/components/drill/DrillFrame";
@@ -41,12 +41,12 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
 
   const finish = useCallback(() => {
     const s = scoreSnap(trials.current);
-    if (s.medianRtMs === null) {
-      // Every try was too soon: there is no real reaction time to save, so start over.
+    if (s.medianRtMs === null || snapRunOutcome(trials.current, target, mode) === "restart") {
+      // Not enough valid tries for a real reaction time: start over instead of saving.
       trials.current = [];
       setDone(0);
       setPhase("feedback");
-      setMessage("No valid tries yet. Starting again — wait for green.");
+      setMessage("Too many early taps to give a reliable time. Starting again — wait for green.");
       timer.current = setTimeout(() => startTrialRef.current(), FEEDBACK_MS * 2);
       return;
     }
@@ -59,7 +59,7 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
       score: s.medianRtMs ?? 0, accuracy: null, medianRtMs: s.medianRtMs, endedEarly: false,
       trials: records, startedAtMs: startedAtMs, endedAtMs: Date.now(),
     }));
-  }, [lvl, mode, onFinish, startedAtMs]);
+  }, [lvl, mode, onFinish, startedAtMs, target]);
 
   /** Waits a random time, then turns the box green. */
   const scheduleGo = useCallback(() => {
@@ -102,10 +102,10 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
     const valid = trials.current.filter(isValidTrial).length;
     setDone(valid);
     setPhase("feedback");
-    // Stop after enough valid tries, or after 3× the target to avoid an endless loop.
-    const finished = valid >= target || trials.current.length >= target * 3;
+    // Stop after enough valid tries, or at the try cap (finish() restarts if too few were valid).
+    const finished = snapRunOutcome(trials.current, target, mode) !== "continue";
     timer.current = setTimeout(() => (finished ? finish() : startTrial()), FEEDBACK_MS);
-  }, [phase, target, finish, startTrial, startedAtMs]);
+  }, [phase, target, mode, finish, startTrial, startedAtMs]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

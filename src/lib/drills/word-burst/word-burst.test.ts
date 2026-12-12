@@ -38,3 +38,8 @@ test("pickLetter returns a letter from the tier", () => {
   for (let i = 0; i < 50; i++) expect(LETTER_TIERS[4]).toContain(pickLetter(rng, 4));
   expect(BASELINE_LETTER).toBe("P");
 });
+
+test("training never uses the baseline letter", () => {
+  const rng = createRng(11);
+  for (let i = 0; i < 500; i++) expect(pickLetter(rng, 1)).not.toBe(BASELINE_LETTER);
+});

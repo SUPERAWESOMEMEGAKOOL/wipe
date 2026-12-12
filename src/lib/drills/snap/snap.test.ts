@@ -29,3 +29,22 @@ test("foreperiod stays within bounds", () => {
     expect(f).toBeLessThanOrEqual(3500);
   }
 });
+
+import { snapRunOutcome, MIN_VALID_FOR_TEST } from "./snap";
+
+test("keeps going until the target of valid tries", () => {
+  expect(snapRunOutcome([rt(250), rt(260)], 7, "baseline")).toBe("continue");
+  expect(snapRunOutcome(Array(7).fill(rt(250)), 7, "baseline")).toBe("finish");
+});
+
+test("baseline with too few valid tries after the cap restarts, never saves", () => {
+  const tries = [rt(250), ...Array(20).fill(fs)];
+  expect(snapRunOutcome(tries, 7, "baseline")).toBe("restart");
+  expect(snapRunOutcome(tries, 7, "standard")).toBe("restart");
+  expect(MIN_VALID_FOR_TEST).toBe(5);
+});
+
+test("training may finish at the cap with a few valid tries, but not with none", () => {
+  expect(snapRunOutcome([rt(250), ...Array(20).fill(fs)], 7, "training")).toBe("finish");
+  expect(snapRunOutcome(Array(21).fill(fs), 7, "training")).toBe("restart");
+});

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { createSession, getProfile, getSkillStates } from "@/lib/db/queries";
+import { createSession, getProfile } from "@/lib/db/queries";
+import { ensureSkillStates } from "@/lib/db/setup";
 import { loadHistory } from "@/lib/db/load";
 import { DRILL_ORDER, DRILLS } from "@/lib/drills/registry";
 import type { DrillId } from "@/lib/drills/types";
@@ -15,8 +16,10 @@ import { Button, ErrorText, LinkButton, Loading, Page } from "@/components/ui";
 
 async function loadToday() {
   const sb = createClient();
-  const [profile, states, { results, runs }] = await Promise.all([getProfile(sb), getSkillStates(sb), loadHistory(sb)]);
+  const [profile, { results, runs }] = await Promise.all([getProfile(sb), loadHistory(sb)]);
   const dayOne = dayOneScores(results);
+  // Creates any missing starting levels (e.g. the user left right after the last baseline test).
+  const states = await ensureSkillStates(sb, dayOne);
   const per = <T,>(f: (d: DrillId) => T) => Object.fromEntries(DRILL_ORDER.map((d) => [d, f(d)])) as Record<DrillId, T>;
   const plan = planSession({
     now: new Date(),

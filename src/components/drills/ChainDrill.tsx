@@ -7,7 +7,8 @@ import { checkResponse, createSpanTest, generateSequence, recordSpanAttempt, typ
 import { createStaircase, stepStaircase, type StaircaseState } from "@/lib/engine/staircase";
 import { shouldEndEarly } from "@/lib/engine/fatigue";
 import { createRng } from "@/lib/random";
-import type { DrillProps, TrialRecord } from "@/lib/drills/types";
+import type { DrillProps, DrillResult, TrialRecord } from "@/lib/drills/types";
+import { finishOnce } from "@/lib/drills/finish-once";
 import { DrillFrame } from "@/components/drill/DrillFrame";
 
 type ChainParams = { length: number; gridSize: number; showMs: number };
@@ -47,6 +48,7 @@ function ChainRun({ mode, level, onFinish }: DrillProps) {
   const [taps, setTaps] = useState<number[]>([]);
   const [showing, setShowing] = useState(true);
   const [feedback, setFeedback] = useState("");
+  const [guard] = useState(() => finishOnce((r: DrillResult, cb: (r: DrillResult) => void) => cb(r)));
 
   // Play the sequence.
   useEffect(() => {
@@ -66,12 +68,12 @@ function ChainRun({ mode, level, onFinish }: DrillProps) {
     const t = trials.current;
     const correctLengths = t.filter((x) => x.correct).map((x) => Number(x.data.length));
     const score = isSpanTest ? span.current.longestCorrect : correctLengths.length ? Math.max(...correctLengths) : 0;
-    onFinish(buildResult({
+    guard(buildResult({
       drillId: "chain", mode, levelStart: startLevel, levelEnd: isSpanTest ? startLevel : stair.current.level,
       score, accuracy: isSpanTest || t.length === 0 ? null : t.filter((x) => x.correct).length / t.length,
       medianRtMs: null, endedEarly, trials: t, startedAtMs, endedAtMs: Date.now(),
-    }));
-  }, [isSpanTest, mode, onFinish, startLevel, startedAtMs]);
+    }), onFinish);
+  }, [guard, isSpanTest, mode, onFinish, startLevel, startedAtMs]);
 
   const endTrial = useCallback((correct: boolean, tapped: number[]) => {
     const now = Date.now();
@@ -105,7 +107,7 @@ function ChainRun({ mode, level, onFinish }: DrillProps) {
   }, [finish, isSpanTest, mode, rng, sequence, startLevel, startedAtMs]);
 
   function onTile(i: number) {
-    if (showing || feedback) return;
+    if (showing || feedback || guard.done()) return;
     const next = [...taps, i];
     setTaps(next);
     setLit(i);

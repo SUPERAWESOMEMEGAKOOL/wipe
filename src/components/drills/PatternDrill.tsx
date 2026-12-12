@@ -7,8 +7,9 @@ import { baselinePuzzles, generatePuzzle, type PatternParams, type Puzzle } from
 import { createStaircase, stepStaircase, type StaircaseState } from "@/lib/engine/staircase";
 import { shouldEndEarly } from "@/lib/engine/fatigue";
 import { createRng, type Rng } from "@/lib/random";
-import type { DrillProps, TrialRecord } from "@/lib/drills/types";
+import type { DrillProps, DrillResult, TrialRecord } from "@/lib/drills/types";
 import { nowMs } from "@/lib/time";
+import { finishOnce } from "@/lib/drills/finish-once";
 import { DrillFrame } from "@/components/drill/DrillFrame";
 import { PatternTile } from "./PatternTile";
 
@@ -38,19 +39,20 @@ function PatternRun({ mode, level, onFinish }: DrillProps) {
   const [trials, setTrials] = useState<TrialRecord[]>([]);
   const [shownAt, setShownAt] = useState(() => Date.now());
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [guard] = useState(() => finishOnce((r: DrillResult, cb: (r: DrillResult) => void) => cb(r)));
 
   function finish(all: TrialRecord[], endedEarly: boolean, endLevel: number) {
     const correct = all.filter((t) => t.correct);
     const score = fixedSet ? correct.length : correct.length ? Math.max(...correct.map((t) => t.level)) : 0;
-    onFinish(buildResult({
+    guard(buildResult({
       drillId: "pattern", mode, levelStart: startLevel, levelEnd: endLevel, score,
       accuracy: all.length ? correct.length / all.length : null, medianRtMs: null, endedEarly,
       trials: all, startedAtMs, endedAtMs: nowMs(),
-    }));
+    }), onFinish);
   }
 
   function choose(i: number) {
-    if (feedback) return;
+    if (feedback || guard.done()) return;
     const now = nowMs();
     const correct = i === puzzle.answerIndex;
     const all = [...trials, {

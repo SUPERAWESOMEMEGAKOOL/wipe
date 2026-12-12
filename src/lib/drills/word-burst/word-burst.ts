@@ -17,8 +17,9 @@ export interface WordBurstState {
   submissions: number;
 }
 
+/** A training letter. Never the baseline letter, so training does not inflate "vs Day One". */
 export function pickLetter(rng: Rng, tier: 1 | 2 | 3 | 4): string {
-  return pick(rng, LETTER_TIERS[tier]);
+  return pick(rng, LETTER_TIERS[tier].filter((l) => l !== BASELINE_LETTER));
 }
 
 export function normaliseWord(raw: string): string {
