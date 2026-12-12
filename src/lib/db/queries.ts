@@ -1,0 +1,98 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { DRILL_ORDER } from "@/lib/drills/registry";
+import type { DrillId, DrillResult } from "@/lib/drills/types";
+import type { SkillState } from "@/lib/engine/skill-state";
+import { drillResultToRow, isUniqueViolation, rowToDrillResult, rowToSkillState, rowToTestResult, skillStateToRow } from "./mappers";
+import type { DrillRunRow, Profile, SaveOutcome, SessionLength, SkillStateRow, TestResult, TestResultRow } from "./types";
+
+/** All database access goes through this file. RLS limits every query to the signed-in user. */
+
+function fail(what: string, error: { message: string }): never {
+  throw new Error(`Could not ${what}: ${error.message}`);
+}
+
+export async function getUserId(sb: SupabaseClient): Promise<string | null> {
+  const { data } = await sb.auth.getUser();
+  return data.user?.id ?? null;
+}
+
+export async function getProfile(sb: SupabaseClient): Promise<Profile> {
+  const { data, error } = await sb.from("profiles").select("id, created_at, settings").single();
+  if (error) fail("load your profile", error);
+  return { id: data.id, createdAt: data.created_at, settings: { sessionLength: data.settings?.sessionLength ?? "normal" } };
+}
+
+export async function updateSessionLength(sb: SupabaseClient, length: SessionLength): Promise<void> {
+  const profile = await getProfile(sb);
+  const { error } = await sb.from("profiles").update({ settings: { ...profile.settings, sessionLength: length } }).eq("id", profile.id);
+  if (error) fail("save your settings", error);
+}
+
+export async function getTestResults(sb: SupabaseClient): Promise<TestResult[]> {
+  const { data, error } = await sb
+    .from("test_results")
+    .select("kind, checkpoint_number, drill_id, raw_score, details, taken_at")
+    .order("taken_at");
+  if (error) fail("load your test results", error);
+  return (data as TestResultRow[]).map(rowToTestResult);
+}
+
+/** Saves a baseline/checkpoint result. Saving the same one twice returns "already-saved". */
+export async function saveTestResult(
+  sb: SupabaseClient,
+  r: { kind: "baseline" | "checkpoint"; checkpointNumber: number | null; drillId: DrillId; rawScore: number; details: unknown },
+): Promise<SaveOutcome> {
+  const { error } = await sb.from("test_results").insert({
+    kind: r.kind,
+    checkpoint_number: r.checkpointNumber,
+    drill_id: r.drillId,
+    raw_score: r.rawScore,
+    details: r.details,
+  });
+  if (isUniqueViolation(error)) return "already-saved";
+  if (error) fail("save your result", error);
+  return "saved";
+}
+
+export async function createSession(sb: SupabaseClient, planned: DrillId[]): Promise<string> {
+  const { data, error } = await sb.from("sessions").insert({ planned_drills: planned }).select("id").single();
+  if (error) fail("start the session", error);
+  return data.id;
+}
+
+export async function completeSession(sb: SupabaseClient, id: string): Promise<void> {
+  const { error } = await sb.from("sessions").update({ completed_at: new Date().toISOString() }).eq("id", id);
+  if (error) fail("finish the session", error);
+}
+
+export async function saveDrillRun(sb: SupabaseClient, r: DrillResult, sessionId: string | null): Promise<void> {
+  const { error } = await sb.from("drill_runs").insert(drillResultToRow(r, sessionId));
+  if (error) fail("save this run", error);
+}
+
+/** Most recent runs of one drill, oldest first. */
+export async function getDrillRuns(sb: SupabaseClient, drillId: DrillId, limit = 50): Promise<DrillResult[]> {
+  const { data, error } = await sb
+    .from("drill_runs")
+    .select("session_id, drill_id, mode, level_start, level_end, score, accuracy, median_rt_ms, at_standard_settings, ended_early, trials, started_at, duration_ms")
+    .eq("drill_id", drillId)
+    .order("started_at", { ascending: false })
+    .limit(limit);
+  if (error) fail("load your history", error);
+  return (data as DrillRunRow[]).map(rowToDrillResult).reverse();
+}
+
+export async function getSkillStates(sb: SupabaseClient): Promise<Record<DrillId, SkillState | null>> {
+  const { data, error } = await sb.from("skill_states").select("drill_id, current_level, personal_best, last_played_at");
+  if (error) fail("load your levels", error);
+  const out = Object.fromEntries(DRILL_ORDER.map((d) => [d, null])) as Record<DrillId, SkillState | null>;
+  for (const row of data as SkillStateRow[]) out[row.drill_id] = rowToSkillState(row);
+  return out;
+}
+
+export async function upsertSkillState(sb: SupabaseClient, s: SkillState): Promise<void> {
+  const userId = await getUserId(sb);
+  if (!userId) throw new Error("You are signed out. Log in again.");
+  const { error } = await sb.from("skill_states").upsert({ user_id: userId, ...skillStateToRow(s) }, { onConflict: "user_id,drill_id" });
+  if (error) fail("save your level", error);
+}
