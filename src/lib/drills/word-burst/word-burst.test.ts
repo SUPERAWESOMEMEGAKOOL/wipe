@@ -6,7 +6,7 @@ const isWord = (w: string) => ["apple", "ant", "an"].includes(w);
 
 test("input variants are one word; wrong letters and non-words are rejected", () => {
   let s = createWordBurst("A");
-  const outcomes: string[] = [];
+  const outcomes: (string | null)[] = [];
   for (const raw of ["Apple", " apple ", "APPLE", "banana", "a", "axq"]) {
     const r = submitWord(s, raw, isWord);
     s = r.state;
