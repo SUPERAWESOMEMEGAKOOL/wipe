@@ -1,0 +1,64 @@
+"use client";
+
+import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { createSession, getProfile, getSkillStates } from "@/lib/db/queries";
+import { loadHistory } from "@/lib/db/load";
+import { DRILL_ORDER, DRILLS } from "@/lib/drills/registry";
+import type { DrillId } from "@/lib/drills/types";
+import { batteryStatus, dayOneScores, standardScores } from "@/lib/engine/battery";
+import { planSession } from "@/lib/engine/planner";
+import { progressIndex } from "@/lib/engine/progress";
+import { useLoad } from "@/lib/use-load";
+import { SessionRunner } from "@/components/SessionRunner";
+import { Button, ErrorText, LinkButton, Loading, Page } from "@/components/ui";
+
+async function loadToday() {
+  const sb = createClient();
+  const [profile, states, { results, runs }] = await Promise.all([getProfile(sb), getSkillStates(sb), loadHistory(sb)]);
+  const dayOne = dayOneScores(results);
+  const per = <T,>(f: (d: DrillId) => T) => Object.fromEntries(DRILL_ORDER.map((d) => [d, f(d)])) as Record<DrillId, T>;
+  const plan = planSession({
+    now: new Date(),
+    length: profile.settings.sessionLength,
+    lastPlayed: per((d) => (states[d]?.lastPlayedAt ? new Date(states[d].lastPlayedAt) : null)),
+    gains: per((d) => (dayOne[d] === null ? null : progressIndex(dayOne[d], standardScores(d, results, runs[d]), DRILLS[d].higherIsBetter))),
+  });
+  return { profile, states, results, runs, dayOne, plan };
+}
+
+export default function TodayPage() {
+  const { data, error } = useLoad(loadToday);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [startError, setStartError] = useState("");
+
+  if (error) return <Page title="Today's training"><ErrorText>{error}</ErrorText></Page>;
+  if (!data) return <Page title="Today's training"><Loading /></Page>;
+  if (!batteryStatus(data.results, new Date()).baselineComplete) {
+    return <Page title="Today's training"><p>Finish your baseline test first.</p><LinkButton href="/baseline">Go to baseline</LinkButton></Page>;
+  }
+
+  if (sessionId) {
+    return (
+      <Page title="Today's training">
+        <SessionRunner sessionId={sessionId} plan={data.plan} initialStates={data.states} runs={data.runs} dayOne={data.dayOne} />
+      </Page>
+    );
+  }
+
+  const minutes = Math.round(data.plan.reduce((t, d) => t + DRILLS[d].estimatedSeconds, 0) / 60);
+  return (
+    <Page title="Today's training">
+      <p>About {minutes} minutes ({data.profile.settings.sessionLength} session):</p>
+      <ol className="list-decimal pl-6">
+        {data.plan.map((d, i) => <li key={i}>{DRILLS[d].name}</li>)}
+      </ol>
+      <ErrorText>{startError}</ErrorText>
+      <Button onClick={async () => {
+        try { setSessionId(await createSession(createClient(), data.plan)); }
+        catch (e) { setStartError((e as Error).message); }
+      }}>Start</Button>
+      <LinkButton href="/home" variant="secondary">Back</LinkButton>
+    </Page>
+  );
+}
