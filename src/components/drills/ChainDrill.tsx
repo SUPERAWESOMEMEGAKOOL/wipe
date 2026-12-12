@@ -1,0 +1,137 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getLevelParams, maxLevel } from "@/lib/drills/registry";
+import { buildResult, levelForMode } from "@/lib/drills/mode";
+import { checkResponse, createSpanTest, generateSequence, recordSpanAttempt, type SpanTest } from "@/lib/drills/chain/chain";
+import { createStaircase, stepStaircase, type StaircaseState } from "@/lib/engine/staircase";
+import { shouldEndEarly } from "@/lib/engine/fatigue";
+import { createRng } from "@/lib/random";
+import type { DrillProps, TrialRecord } from "@/lib/drills/types";
+import { DrillFrame } from "@/components/drill/DrillFrame";
+
+type ChainParams = { length: number; gridSize: number; showMs: number };
+const TRAINING_TRIALS = 10;
+const BASELINE_SHOW_MS = 500;
+const GAP_MS = 250;
+
+export function ChainDrill(props: DrillProps) {
+  return (
+    <DrillFrame drillId="chain" mode={props.mode} level={props.level}
+      instructions="Tiles light up one after another. When they stop, tap the same tiles in the same order. The sequence gets longer when you get it right.">
+      <ChainRun {...props} />
+    </DrillFrame>
+  );
+}
+
+/** What the next sequence looks like, by mode. */
+function paramsFor(mode: DrillProps["mode"], span: SpanTest, stair: StaircaseState): ChainParams {
+  if (mode === "baseline" || mode === "standard") return { length: span.length, gridSize: 3, showMs: BASELINE_SHOW_MS };
+  if (mode === "practice") return { length: 2, gridSize: 3, showMs: BASELINE_SHOW_MS };
+  return getLevelParams<ChainParams>("chain", stair.level);
+}
+
+function ChainRun({ mode, level, onFinish }: DrillProps) {
+  const startLevel = levelForMode("chain", mode, level);
+  const isSpanTest = mode === "baseline" || mode === "standard";
+
+  const [startedAtMs] = useState(() => Date.now());
+  const [rng] = useState(() => createRng(Date.now()));
+  const span = useRef<SpanTest>(createSpanTest());
+  const stair = useRef<StaircaseState>(createStaircase(startLevel, 1, maxLevel("chain")));
+  const trials = useRef<TrialRecord[]>([]);
+  const shownAt = useRef(0);
+  const [params, setParams] = useState<ChainParams>(() => paramsFor(mode, createSpanTest(), createStaircase(startLevel, 1, maxLevel("chain"))));
+  const [sequence, setSequence] = useState<number[]>(() => generateSequence(rng, params.length, params.gridSize));
+  const [lit, setLit] = useState<number | null>(null);
+  const [taps, setTaps] = useState<number[]>([]);
+  const [showing, setShowing] = useState(true);
+  const [feedback, setFeedback] = useState("");
+
+  // Play the sequence.
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    sequence.forEach((tile, i) => {
+      timers.push(setTimeout(() => setLit(tile), i * (params.showMs + GAP_MS) + 400));
+      timers.push(setTimeout(() => setLit(null), i * (params.showMs + GAP_MS) + 400 + params.showMs));
+    });
+    timers.push(setTimeout(() => {
+      setShowing(false);
+      shownAt.current = Date.now();
+    }, sequence.length * (params.showMs + GAP_MS) + 400));
+    return () => timers.forEach(clearTimeout);
+  }, [sequence, params.showMs]);
+
+  const finish = useCallback((endedEarly: boolean) => {
+    const t = trials.current;
+    const correctLengths = t.filter((x) => x.correct).map((x) => Number(x.data.length));
+    const score = isSpanTest ? span.current.longestCorrect : correctLengths.length ? Math.max(...correctLengths) : 0;
+    onFinish(buildResult({
+      drillId: "chain", mode, levelStart: startLevel, levelEnd: isSpanTest ? startLevel : stair.current.level,
+      score, accuracy: isSpanTest || t.length === 0 ? null : t.filter((x) => x.correct).length / t.length,
+      medianRtMs: null, endedEarly, trials: t, startedAtMs, endedAtMs: Date.now(),
+    }));
+  }, [isSpanTest, mode, onFinish, startLevel, startedAtMs]);
+
+  const endTrial = useCallback((correct: boolean, tapped: number[]) => {
+    const now = Date.now();
+    trials.current.push({
+      index: trials.current.length, level: isSpanTest ? startLevel : stair.current.level, correct,
+      rtMs: now - shownAt.current, data: { length: sequence.length, sequence, taps: tapped }, at: now - startedAtMs,
+    });
+    setFeedback(correct ? "Correct" : "Not quite");
+
+    let done = false;
+    let endedEarly = false;
+    if (mode === "practice") done = true;
+    else if (isSpanTest) {
+      span.current = recordSpanAttempt(span.current, correct);
+      done = span.current.done;
+    } else {
+      stair.current = stepStaircase(stair.current, correct);
+      endedEarly = shouldEndEarly(trials.current, startLevel);
+      done = endedEarly || trials.current.length >= TRAINING_TRIALS;
+    }
+
+    setTimeout(() => {
+      if (done) return finish(endedEarly);
+      const next = paramsFor(mode, span.current, stair.current);
+      setParams(next);
+      setSequence(generateSequence(rng, next.length, next.gridSize));
+      setTaps([]);
+      setShowing(true);
+      setFeedback("");
+    }, 800);
+  }, [finish, isSpanTest, mode, rng, sequence, startLevel, startedAtMs]);
+
+  function onTile(i: number) {
+    if (showing || feedback) return;
+    const next = [...taps, i];
+    setTaps(next);
+    setLit(i);
+    setTimeout(() => setLit(null), 150);
+    const r = checkResponse(sequence, next);
+    if (r !== "incomplete") endTrial(r === "correct", next);
+  }
+
+  const size = params.gridSize;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-gray-600">
+        Length {sequence.length} · {showing ? "Watch…" : feedback || `Your turn (${taps.length}/${sequence.length})`}
+      </p>
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
+        {Array.from({ length: size * size }, (_, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-label={`Tile ${i + 1}`}
+            disabled={showing}
+            onPointerDown={() => onTile(i)}
+            className={`aspect-square rounded ${lit === i ? "bg-black" : "bg-gray-200"}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
