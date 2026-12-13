@@ -26,6 +26,12 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
     return { runs, baselineComplete, state: states?.[drillId] ?? null, dayOne: dayOne[drillId] };
   });
   const [playing, setPlaying] = useState<{ mode: DrillMode; key: number } | null>(null);
+  /**
+   * The data from before the last run, once it is out of date (a run or a level up changed the level).
+   * Until the reload brings newer data, the page waits: a drill started on the old data would play the
+   * old level and, when saved, write the old level back (undoing a level up).
+   */
+  const [staleData, setStaleData] = useState<unknown>(null);
   const [last, setLast] = useState<{ result: DrillResult; recorded: RecordedRun } | null>(null);
   const [saveError, setSaveError] = useState("");
   /** A finished run that could not be saved yet, kept so the user can retry. */
@@ -37,7 +43,15 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   if (!data.baselineComplete) {
     return <Page title={def.name}><p>Finish your baseline test first. It becomes your Day One.</p><LinkButton href="/baseline">Go to baseline</LinkButton></Page>;
   }
+  if (data === staleData) return <Page title={def.name}><Loading /></Page>;
   const level = data.state?.currentLevel ?? 1;
+
+  /** Leaves the results screen and reloads; the page waits for the new data (see staleData). */
+  function refresh() {
+    setLast(null);
+    setStaleData(data);
+    reload();
+  }
 
   async function save(result: DrillResult, runId: string) {
     if (!data) return;
@@ -92,8 +106,8 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
         <ResultsScreen
           result={last.result} summary={last.recorded.summary} history={last.recorded.history}
           offerLevelUp={last.recorded.offerLevelUp} onLevelUp={levelUp}
-          onAgain={() => { const mode = last.result.mode; setLast(null); reload(); setPlaying({ mode, key: Date.now() }); }}
-          onNext={() => { setLast(null); reload(); }} nextLabel="Back"
+          onAgain={() => { refresh(); setPlaying({ mode: last.result.mode, key: Date.now() }); }}
+          onNext={refresh} nextLabel="Back"
         />
       </Page>
     );

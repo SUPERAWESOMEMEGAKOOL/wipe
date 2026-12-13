@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-/** Loads data once on mount (and again on reload()). */
+/**
+ * Loads data once on mount (and again on reload()). While a reload runs, the old data stays; each
+ * successful load gives a new object, so `data !== oldData` means the reload has finished.
+ */
 export function useLoad<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
