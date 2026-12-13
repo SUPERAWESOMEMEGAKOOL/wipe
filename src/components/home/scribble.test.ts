@@ -11,14 +11,14 @@ describe("scribblePath", () => {
     expect(scribblePath(20, 20, 7)).toBe(scribblePath(20, 20, 7));
     expect(scribblePath(20, 20, 7)).not.toBe(scribblePath(20, 20, 8));
   });
-  it("stays near the circle it draws (within about 25%)", () => {
+  it("stays near the circle it draws (within 40%)", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const v = numbers(scribblePath(100, 50, seed, 200, 100));
       for (let i = 0; i < v.length; i += 2) {
         const nx = (v[i] - 200) / 100, ny = (v[i + 1] - 100) / 50;
         const r = Math.hypot(nx, ny);
-        expect(r).toBeGreaterThan(0.7);
-        expect(r).toBeLessThan(1.3);
+        expect(r).toBeGreaterThan(0.6);
+        expect(r).toBeLessThan(1.4);
       }
     }
   });

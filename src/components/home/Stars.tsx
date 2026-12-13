@@ -10,11 +10,14 @@ const BLINK_MS: [number, number] = [700, 2_800];
 const GAP_MS: [number, number] = [2_500, 24_000];
 /** Star radius (pixels): most are small, a few are much larger. */
 const RADIUS: [number, number] = [1.4, 4.4];
-/** Shooting stars: the pause between two (milliseconds), how long one takes, how far it goes and its tail (pixels). */
+/**
+ * Shooting stars: the pause between two (milliseconds), how long one takes, how far it goes (a share
+ * of the page's width) and its tail (pixels).
+ */
 const SHOOT_GAP_MS: [number, number] = [14_000, 32_000];
-const SHOOT_MS: [number, number] = [700, 1_100];
-const SHOOT_TRAVEL: [number, number] = [180, 320];
-const SHOOT_TAIL: [number, number] = [70, 130];
+const SHOOT_MS: [number, number] = [1_200, 1_800];
+const SHOOT_TRAVEL: [number, number] = [0.5, 0.85];
+const SHOOT_TAIL: [number, number] = [170, 300];
 
 interface Star { x: number; y: number; r: number; next: number; blinkMs: number; glow: number }
 interface Shooter { x: number; y: number; dx: number; dy: number; start: number; ms: number; travel: number; tail: number }
@@ -43,14 +46,14 @@ export function Stars({ className = "" }: { className?: string }) {
 
     const drawShooter = (now: number) => {
       if (!shooter && now >= nextShoot && width > 0) {
-        // From the upper part of the page, heading down at a shallow angle, left or right.
-        const angle = (0.25 + Math.random() * 0.35) * (Math.random() < 0.5 ? 1 : -1);
+        // From near one side of the upper page, heading across it at a shallow, downward angle.
+        const angle = (0.12 + Math.random() * 0.22) * (Math.random() < 0.5 ? 1 : -1);
         const dir = Math.sign(angle);
         shooter = {
-          x: dir > 0 ? Math.random() * width * 0.6 : width * 0.4 + Math.random() * width * 0.6,
+          x: dir > 0 ? Math.random() * width * 0.25 : width * 0.75 + Math.random() * width * 0.25,
           y: Math.random() * height * 0.35,
           dx: dir * Math.cos(Math.abs(angle)), dy: Math.sin(Math.abs(angle)),
-          start: now, ms: between(SHOOT_MS), travel: between(SHOOT_TRAVEL), tail: between(SHOOT_TAIL),
+          start: now, ms: between(SHOOT_MS), travel: between(SHOOT_TRAVEL) * width, tail: between(SHOOT_TAIL),
         };
       }
       if (!shooter) return;
