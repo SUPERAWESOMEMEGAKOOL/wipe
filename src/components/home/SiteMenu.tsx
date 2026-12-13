@@ -4,10 +4,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { clearLoadCache } from "@/lib/use-load";
+import { Avatar } from "@/components/Avatar";
 
 export interface MenuItem {
-  href: string;
+  /** Leave out for a plain label (the user's name). */
+  href?: string;
   label: string;
+  /** For the name: the profile picture shown beside it (data URL), or null. */
+  image?: string | null;
   /** A small dot, for something waiting (e.g. a checkpoint). */
   note?: string;
 }
@@ -37,7 +41,10 @@ export function SiteMenu({ items, signedIn, className = "" }: { items: MenuItem[
   const email = useEmail();
   const first = useRef<HTMLAnchorElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const waiting = items.some((i) => i.note);
+  const nameItem = items.find((i) => !i.href);
+  const name = nameItem?.label;
+  const links = items.filter((i): i is MenuItem & { href: string } => Boolean(i.href));
+  const waiting = links.some((i) => i.note);
 
   useEffect(() => {
     if (!open) return;
@@ -85,16 +92,22 @@ export function SiteMenu({ items, signedIn, className = "" }: { items: MenuItem[
         {signedIn && (
           <div className="mb-4 border-b border-gray-200 pb-4">
             <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500">Profile</p>
+            {name && (
+              <div className="mt-1 flex items-center gap-3">
+                <Avatar src={nameItem?.image ?? null} size={36} />
+                <p className="truncate text-lg font-medium text-gray-900">{name}</p>
+              </div>
+            )}
             <p className="truncate text-sm text-gray-700">{email ?? "Signed in"}</p>
           </div>
         )}
-        {items.map((item, i) => (
+        {links.map((item, i) => (
           <Link
             key={item.href}
             ref={i === 0 ? first : undefined}
             href={item.href}
             onClick={() => setOpen(false)}
-            className="flex items-center justify-between rounded-md px-2 py-2.5 text-gray-900 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400"
+            className="flex items-center justify-between rounded-md px-2 py-2.5 text-lg text-gray-900 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400"
           >
             {item.label}
             {item.note && <span className="text-xs text-gray-500">{item.note}</span>}
@@ -103,7 +116,7 @@ export function SiteMenu({ items, signedIn, className = "" }: { items: MenuItem[
         {signedIn && <button
           type="button"
           onClick={logOut}
-          className="mt-auto rounded-md px-2 py-2.5 text-left text-gray-600 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400"
+          className="mt-auto rounded-md px-2 py-2.5 text-left text-lg text-gray-600 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400"
         >
           Log out
         </button>}

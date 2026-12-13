@@ -5,16 +5,26 @@ import { useEffect, useRef } from "react";
 /** One star per this many square pixels, at most MAX_STARS. */
 const AREA_PER_STAR = 22_000;
 const MAX_STARS = 70;
-/** How long a blink lasts, and the quiet time between one star's blinks (milliseconds). */
-const BLINK_MS = 1600;
-const GAP_MS: [number, number] = [6_000, 22_000];
+/** How long a blink lasts, and the quiet time between one star's blinks (milliseconds): each a new random pick. */
+const BLINK_MS: [number, number] = [700, 2_800];
+const GAP_MS: [number, number] = [2_500, 24_000];
+/** Star radius (pixels): most are small, a few are much larger. */
+const RADIUS: [number, number] = [1.4, 4.4];
+/** Shooting stars: the pause between two (milliseconds), how long one takes, how far it goes and its tail (pixels). */
+const SHOOT_GAP_MS: [number, number] = [14_000, 32_000];
+const SHOOT_MS: [number, number] = [700, 1_100];
+const SHOOT_TRAVEL: [number, number] = [180, 320];
+const SHOOT_TAIL: [number, number] = [70, 130];
 
-interface Star { x: number; y: number; r: number; base: number; next: number }
+interface Star { x: number; y: number; r: number; next: number; blinkMs: number; glow: number }
+interface Shooter { x: number; y: number; dx: number; dy: number; start: number; ms: number; travel: number; tail: number }
+
+const between = ([lo, hi]: [number, number]) => lo + Math.random() * (hi - lo);
 
 /**
- * Small grey stars scattered toward the top of the page. Most of the time they sit still and dim;
- * now and then one brightens for a moment with a faint sparkle, then fades back.
- * With reduced motion they are drawn once and do not blink.
+ * Grey stars toward the top of the page. Nothing shows between blinks: a star fades in with a faint
+ * sparkle, fades out, and comes back later somewhere else. Now and then a shooting star crosses.
+ * With reduced motion the stars are drawn once, faint and still, and nothing moves.
  */
 export function Stars({ className = "" }: { className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -24,17 +34,60 @@ export function Stars({ className = "" }: { className?: string }) {
     const g = c?.getContext("2d");
     if (!c || !g) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const gap = () => GAP_MS[0] + Math.random() * (GAP_MS[1] - GAP_MS[0]);
 
     let width = 0, height = 0, stars: Star[] = [];
+    let shooter: Shooter | null = null;
+    let nextShoot = performance.now() + between(SHOOT_GAP_MS);
+    /** A random spot toward the top: squaring bunches them up there; none in the bottom third. */
+    const place = (s: Pick<Star, "x" | "y">) => { s.x = Math.random() * width; s.y = Math.random() ** 2 * height * 0.65; };
+
+    const drawShooter = (now: number) => {
+      if (!shooter && now >= nextShoot && width > 0) {
+        // From the upper part of the page, heading down at a shallow angle, left or right.
+        const angle = (0.25 + Math.random() * 0.35) * (Math.random() < 0.5 ? 1 : -1);
+        const dir = Math.sign(angle);
+        shooter = {
+          x: dir > 0 ? Math.random() * width * 0.6 : width * 0.4 + Math.random() * width * 0.6,
+          y: Math.random() * height * 0.35,
+          dx: dir * Math.cos(Math.abs(angle)), dy: Math.sin(Math.abs(angle)),
+          start: now, ms: between(SHOOT_MS), travel: between(SHOOT_TRAVEL), tail: between(SHOOT_TAIL),
+        };
+      }
+      if (!shooter) return;
+      const t = (now - shooter.start) / shooter.ms;
+      if (t >= 1) { shooter = null; nextShoot = now + between(SHOOT_GAP_MS); return; }
+      const ease = 1 - (1 - t) ** 2; // fast at first, slowing as it fades
+      const hx = shooter.x + shooter.dx * shooter.travel * ease, hy = shooter.y + shooter.dy * shooter.travel * ease;
+      const tail = shooter.tail * Math.min(1, t * 3); // the tail grows in quickly
+      const tx = hx - shooter.dx * tail, ty = hy - shooter.dy * tail;
+      const a = Math.sin(Math.PI * t) * 0.8;
+      const grad = g.createLinearGradient(tx, ty, hx, hy);
+      grad.addColorStop(0, "rgba(75, 85, 99, 0)");
+      grad.addColorStop(1, `rgba(75, 85, 99, ${a})`);
+      g.strokeStyle = grad;
+      g.lineWidth = 1.6;
+      g.lineCap = "round";
+      g.beginPath(); g.moveTo(tx, ty); g.lineTo(hx, hy); g.stroke();
+      g.fillStyle = `rgba(75, 85, 99, ${a})`;
+      g.beginPath(); g.arc(hx, hy, 1.6, 0, Math.PI * 2); g.fill();
+    };
+
     const draw = (now: number) => {
       g.clearRect(0, 0, width, height);
       for (const s of stars) {
         // 0 → 1 → 0 over a blink, eased so it swells and fades softly.
-        const t = (now - s.next) / BLINK_MS;
-        const blink = !still && t > 0 && t < 1 ? Math.sin(Math.PI * t) ** 2 : 0;
-        if (t >= 1) s.next = now + gap();
-        const alpha = s.base + (0.85 - s.base) * blink;
+        const t = (now - s.next) / s.blinkMs;
+        const blink = (!still && t > 0 && t < 1 ? Math.sin(Math.PI * t) ** 2 : 0) * s.glow;
+        if (t >= 1) {
+          // A new random pause, length, strength and place for the next blink, so no rhythm shows.
+          s.next = now + between(GAP_MS);
+          s.blinkMs = between(BLINK_MS);
+          s.glow = 0.5 + Math.random() * 0.5;
+          place(s);
+        }
+        // Still: a faint fixed star. Moving: only visible while it blinks.
+        const alpha = still ? 0.3 : 0.85 * blink;
+        if (alpha < 0.01) continue;
         g.fillStyle = `rgba(75, 85, 99, ${alpha})`;
         g.beginPath();
         g.arc(s.x, s.y, s.r * (1 + blink * 0.6), 0, Math.PI * 2);
@@ -50,6 +103,7 @@ export function Stars({ className = "" }: { className?: string }) {
           g.stroke();
         }
       }
+      if (!still) drawShooter(now);
     };
 
     const resize = () => {
@@ -60,15 +114,19 @@ export function Stars({ className = "" }: { className?: string }) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const count = Math.min(MAX_STARS, Math.round((width * height) / AREA_PER_STAR));
       const now = performance.now();
-      stars = Array.from({ length: count }, () => ({
-        x: Math.random() * width,
-        // Squaring bunches them toward the top; none in the bottom third.
-        y: Math.random() ** 2 * height * 0.65,
-        r: 0.7 + Math.random() * 0.9,
-        base: 0.18 + Math.random() * 0.22,
-        // Spread the first blinks out, so they never all go at once.
-        next: now + Math.random() * GAP_MS[1],
-      }));
+      stars = Array.from({ length: count }, () => {
+        const s = { x: 0, y: 0 };
+        place(s);
+        return {
+          ...s,
+          // Cubing skews toward small: many tiny stars, a few big ones.
+          r: RADIUS[0] + Math.random() ** 3 * (RADIUS[1] - RADIUS[0]),
+          // Spread the first blinks out, so they never all go at once.
+          next: now + Math.random() * GAP_MS[1],
+          blinkMs: between(BLINK_MS),
+          glow: 0.5 + Math.random() * 0.5,
+        };
+      });
       draw(now);
     };
     const observer = new ResizeObserver(resize);

@@ -2,16 +2,21 @@
 
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { getRunDrillsSince, getTestResults } from "@/lib/db/queries";
+import { getAvatar, getRunDrillsSince, getTestResults } from "@/lib/db/queries";
 import type { TestResult } from "@/lib/db/types";
 import { batteryStatus } from "@/lib/engine/battery";
 import { startOfToday } from "@/lib/engine/today-fill";
 import { useLoad } from "@/lib/use-load";
+import { displayName } from "@/lib/display-name";
 import { SiteMenu, type MenuItem } from "@/components/home/SiteMenu";
 
 /** Signed in (from the stored session, no network request) and, if so, the test results and today's rounds. */
 export interface HomeData {
   signedIn: boolean;
+  /** The name shown in the menu (the one the user set, or their email before the @). */
+  name: string | null;
+  /** The profile picture (data URL), or null. */
+  avatar: string | null;
   results: TestResult[] | null;
   /** Today's training rounds (drill and start time); tests are in `results`. */
   runsToday: { drillId: string; at: string }[];
@@ -20,13 +25,18 @@ export interface HomeData {
 export async function loadHome(): Promise<HomeData> {
   const sb = createClient();
   const { data } = await sb.auth.getSession();
-  if (!data.session) return { signedIn: false, results: null, runsToday: [] };
-  const [results, runsToday] = await Promise.all([getTestResults(sb), getRunDrillsSince(sb, startOfToday(new Date()))]);
-  return { signedIn: true, results, runsToday };
+  if (!data.session) return { signedIn: false, name: null, avatar: null, results: null, runsToday: [] };
+  const [results, runsToday, avatar] = await Promise.all([
+    getTestResults(sb),
+    getRunDrillsSince(sb, startOfToday(new Date())),
+    // The picture is a nice-to-have: if it fails to load, the page still works without it.
+    getAvatar(sb).catch(() => null),
+  ]);
+  return { signedIn: true, name: displayName(data.session.user), avatar, results, runsToday };
 }
 
 /** The menu's links: what a signed-out visitor can do, or the signed-in pages (with what is waiting). */
-export function menuItems(data: Pick<HomeData, "signedIn" | "results"> | null): MenuItem[] {
+export function menuItems(data: Pick<HomeData, "signedIn" | "name" | "avatar" | "results"> | null): MenuItem[] {
   if (data && !data.signedIn) {
     return [
       { href: "/login", label: "Log in" },
@@ -36,8 +46,9 @@ export function menuItems(data: Pick<HomeData, "signedIn" | "results"> | null): 
   }
   const status = data?.results ? batteryStatus(data.results, new Date()) : null;
   return [
+    // The user's name first, in place of "Today's training": a heading, not a link, for now.
+    ...(data?.name ? [{ label: data.name, image: data.avatar }] : []),
     ...(status && !status.baselineComplete ? [{ href: "/baseline", label: "Baseline test", note: "to do" }] : []),
-    { href: "/today", label: "Today's training" },
     ...(status?.checkpointDue ? [{ href: "/checkpoint", label: "Checkpoint", note: status.activeCheckpoint ? "in progress" : "ready" }] : []),
     { href: "/stats", label: "Statistics" },
     { href: "/settings", label: "Settings" },

@@ -48,6 +48,28 @@ export async function updateSettings(sb: SupabaseClient, patch: Partial<Settings
   if (saveError) fail("save your settings", saveError);
 }
 
+/**
+ * The profile picture (a small JPEG as a data URL), or null. It is kept in the profile's settings,
+ * apart from the Settings type, so only the pages that show it load it.
+ */
+export async function getAvatar(sb: SupabaseClient): Promise<string | null> {
+  const { data, error } = await sb.from("profiles").select("avatar:settings->avatar").single();
+  if (error) fail("load your picture", error);
+  const v = (data as { avatar?: unknown }).avatar;
+  return typeof v === "string" && v.startsWith("data:image/") ? v : null;
+}
+
+/** Saves the profile picture (a data URL), or removes it (null). */
+export async function setAvatar(sb: SupabaseClient, avatar: string | null): Promise<void> {
+  const { data, error } = await sb.from("profiles").select("id, settings").single();
+  if (error) fail("save your picture", error);
+  const { avatar: _old, ...rest } = data.settings ?? {};
+  void _old;
+  const settings = avatar ? { ...rest, avatar } : rest;
+  const { error: saveError } = await sb.from("profiles").update({ settings }).eq("id", data.id);
+  if (saveError) fail("save your picture", saveError);
+}
+
 /** Notes that this test's practice try is done, so it is not offered again (on every device). */
 export async function markPracticed(sb: SupabaseClient, drillId: DrillId): Promise<void> {
   const { data, error } = await sb.from("profiles").select("id, settings").single();

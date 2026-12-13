@@ -57,7 +57,7 @@ export default function HomePage() {
           className="relative z-10 hidden shrink-0 justify-center md:flex md:w-72 md:pl-20 lg:w-96 lg:pl-32"
         />
         <div className="relative min-w-0 flex-1">
-          <BrainStage skills={SKILLS} fill={today?.fraction ?? 0} />
+          <BrainStage skills={SKILLS} fill={today?.fraction ?? 0} done={today?.done ?? []} />
           {today && (
             <p className="pointer-events-none absolute inset-x-0 top-[57%] text-center text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500 md:top-auto md:bottom-[5%]">
               {today.done.length === DRILL_ORDER.length ? "Today · all done" : `Today · ${today.done.length} of ${DRILL_ORDER.length}`}

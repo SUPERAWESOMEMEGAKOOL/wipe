@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { AnchorName } from "./brain-mesh";
 import type { BrainScene } from "./brain-scene";
+import { scribblePath } from "./scribble";
 
 export interface SkillBox {
   skill: AnchorName;
@@ -25,6 +26,66 @@ const PLACE: Record<AnchorName, { cls: string; from: [number, number] }> = {
   typing: { cls: "right-[4%] bottom-[4%] md:right-[22%] md:bottom-[12%]", from: [-40, -30] },
 };
 
+/** The thought-bubble trail from the brain to each bubble: where each circle sits along the way (0–1) and its radius. */
+const TRAIL = [
+  { t: 0.2, r: 3.5 },
+  { t: 0.45, r: 5.5 },
+  { t: 0.72, r: 8.5 },
+] as const;
+
+/** The SVG filter that makes outlines wobble, like a hand-drawn line redrawn a few times a second. */
+const SQUIGGLE = "wipe-squiggle";
+const SQUIGGLE_SMALL = "wipe-squiggle-small";
+
+/** A scribbled circle around a bubble's content, sized to it: a soft fill, then the pen line, with the wobble. */
+function Bubble({ done, seed }: { done: boolean; seed: number }) {
+  const box = useRef<SVGSVGElement>(null);
+  const [size, setSize] = useState<[number, number]>([0, 0]);
+  useEffect(() => {
+    const el = box.current?.parentElement;
+    if (!el) return;
+    const measure = () => setSize([el.offsetWidth, el.offsetHeight]);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const [w, h] = size;
+  // A little larger than the content, so the text sits well inside the round shape.
+  const rx = w / 2 * 1.12 + 4, ry = h / 2 * 1.2 + 4;
+  return (
+    <svg ref={box} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      {w > 0 && (
+        <>
+          <ellipse cx={w / 2} cy={h / 2} rx={rx} ry={ry} className={`transition-colors duration-300 ${done ? "fill-gray-100/90" : "fill-white/90"}`} />
+          <path
+            d={scribblePath(rx, ry, seed, w / 2, h / 2)}
+            filter={`url(#${SQUIGGLE})`}
+            fill="none"
+            strokeWidth={1.25}
+            strokeLinecap="round"
+            className={`transition-colors duration-300 ${done ? "stroke-gray-300" : "stroke-gray-500"}`}
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const REDUCED = "(prefers-reduced-motion: reduce)";
+/** True when the user asks for less motion (then the outlines stay still). False on the server. */
+function useReducedMotion(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const q = window.matchMedia(REDUCED);
+      q.addEventListener("change", onChange);
+      return () => q.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(REDUCED).matches,
+    () => false,
+  );
+}
+
 /** Hover area around the boxes and the lines (pixels), and how long to wait before closing. */
 const BOX_MARGIN = 16;
 const LINE_MARGIN = 28;
@@ -37,14 +98,19 @@ function distanceToSegment(x: number, y: number, g: { ax: number; ay: number; ex
   return Math.hypot(x - (g.ax + t * dx), y - (g.ay + t * dy));
 }
 
-/** `fill`: how full the brain is (0–1), from the drills done today. */
-export function BrainStage({ skills, fill = 0 }: { skills: SkillBox[]; fill?: number }) {
+/**
+ * `fill`: how full the brain is (0–1), from the drills done today. `done`: the drills done today; a
+ * skill whose drills are all done shows its bubble greyed out (it still opens).
+ */
+export function BrainStage({ skills, fill = 0, done = [] }: { skills: SkillBox[]; fill?: number; done?: readonly string[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<BrainScene | null>(null);
   const fillRef = useRef(fill);
   const boxes = useRef<Partial<Record<AnchorName, HTMLElement | null>>>({});
-  const lines = useRef<Partial<Record<AnchorName, SVGLineElement | null>>>({});
+  const trails = useRef<Partial<Record<AnchorName, (SVGGElement | null)[]>>>({});
+  const groups = useRef<Partial<Record<AnchorName, SVGGElement | null>>>({});
+  const still = useReducedMotion();
   const dots = useRef<Partial<Record<AnchorName, SVGCircleElement | null>>>({});
   /** Each box's place on the stage, measured when the stage changes size (never per frame). */
   const rects = useRef<Partial<Record<AnchorName, { l: number; t: number; r: number; b: number }>>>({});
@@ -69,20 +135,23 @@ export function BrainStage({ skills, fill = 0 }: { skills: SkillBox[]; fill?: nu
           // The canvas fills the stage, so its pixels are stage pixels.
           onFrame: (anchors) => {
             for (const name of Object.keys(anchors) as AnchorName[]) {
-              const line = lines.current[name], dot = dots.current[name], b = rects.current[name];
-              if (!line || !dot || !b) continue;
+              const trail = trails.current[name], dot = dots.current[name], group = groups.current[name], b = rects.current[name];
+              if (!trail || !dot || !group || !b) continue;
               const a = anchors[name];
               const ax = a.x, ay = a.y;
               // End the line at the nearest point of the box's edge.
               const ex = Math.min(Math.max(ax, b.l), b.r);
               const ey = Math.min(Math.max(ay, b.t), b.b);
-              line.setAttribute("x1", String(ax)); line.setAttribute("y1", String(ay));
-              line.setAttribute("x2", String(ex)); line.setAttribute("y2", String(ey));
+              TRAIL.forEach(({ t }, k) => {
+                const c = trail[k];
+                if (!c) return;
+                c.setAttribute("transform", `translate(${ax + (ex - ax) * t} ${ay + (ey - ay) * t})`);
+              });
               dot.setAttribute("cx", String(ax)); dot.setAttribute("cy", String(ay));
               segments.current[name] = { ax, ay, ex, ey };
               // Fainter when that part of the brain has turned away.
               const o = a.front ? "1" : "0.35";
-              line.style.opacity = o; dot.style.opacity = o;
+              group.style.opacity = o;
             }
           },
         });
@@ -191,33 +260,69 @@ export function BrainStage({ skills, fill = 0 }: { skills: SkillBox[]; fill?: nu
       </button>
 
       <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full">
-        {skills.map((s, i) => (
-          <g key={s.skill} className="text-gray-400">
-            <line
-              ref={(el) => { lines.current[s.skill] = el; }}
-              pathLength={1}
-              strokeDasharray="1"
-              stroke="currentColor"
-              strokeWidth={1}
-              style={{
-                strokeDashoffset: open ? 0 : 1,
-                transition: `stroke-dashoffset 420ms cubic-bezier(.2,.7,.2,1) ${open ? i * 45 : 0}ms`,
-                visibility: failed ? "hidden" : undefined,
-              }}
-            />
-            <circle
-              ref={(el) => { dots.current[s.skill] = el; }}
-              r={3}
-              fill="currentColor"
-              className="transition-transform duration-300"
-              style={{ transform: open ? "scale(1)" : "scale(0)", transformBox: "fill-box", transformOrigin: "center", visibility: failed ? "hidden" : undefined }}
-            />
-          </g>
-        ))}
+        <defs>
+          {/* Noise that shifts each outline by a few pixels; a new seed a few times a second makes it wobble. */}
+          {[
+            { id: SQUIGGLE, scale: 3.5, pad: 10 },
+            // The small trail circles: a gentler wobble, and a wider margin so it is not cut off.
+            { id: SQUIGGLE_SMALL, scale: 1.8, pad: 60 },
+          ].map((f) => (
+            <filter key={f.id} id={f.id} x={`-${f.pad}%`} y={`-${f.pad}%`} width={`${100 + 2 * f.pad}%`} height={`${100 + 2 * f.pad}%`}>
+              <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={1} result="noise">
+                {!still && <animate attributeName="seed" values="1;2;3;4;5;6" dur="0.75s" calcMode="discrete" repeatCount="indefinite" />}
+              </feTurbulence>
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale={f.scale} xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          ))}
+        </defs>
+        {skills.map((s, i) => {
+          const finished = s.drills.every((d) => done.includes(d.id));
+          return (
+            <g
+              key={s.skill}
+              ref={(el) => { groups.current[s.skill] = el; }}
+              className={finished ? "text-gray-300" : "text-gray-500"}
+              style={{ visibility: failed ? "hidden" : undefined }}
+            >
+              <circle
+                ref={(el) => { dots.current[s.skill] = el; }}
+                r={2}
+                fill="currentColor"
+                className="transition-transform duration-300"
+                style={{ transform: open ? "scale(1)" : "scale(0)", transformBox: "fill-box", transformOrigin: "center" }}
+              />
+              {TRAIL.map(({ r }, k) => (
+                // The group is moved every frame; the shapes inside only grow in and out.
+                <g key={k} ref={(el) => { (trails.current[s.skill] ??= [])[k] = el; }}>
+                  <g
+                    style={{
+                      transform: open ? "scale(1)" : "scale(0)",
+                      transformBox: "fill-box",
+                      transformOrigin: "center",
+                      // The circles pop out one after another, from the brain toward the bubble.
+                      transition: `transform 260ms cubic-bezier(.2,.7,.2,1.4) ${open ? i * 45 + k * 70 : 0}ms`,
+                    }}
+                  >
+                    <circle r={r} className={finished ? "fill-gray-100" : "fill-white"} />
+                    <path
+                      d={scribblePath(r, r, i * 101 + k * 13 + 3)}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.1}
+                      strokeLinecap="round"
+                      filter={`url(#${SQUIGGLE_SMALL})`}
+                    />
+                  </g>
+                </g>
+              ))}
+            </g>
+          );
+        })}
       </svg>
 
       {skills.map((s, i) => {
         const p = PLACE[s.skill];
+        const finished = s.drills.every((d) => done.includes(d.id));
         const style: CSSProperties = {
           opacity: shown ? 1 : 0,
           translate: shown ? "0 0" : `${p.from[0]}px ${p.from[1]}px`,
@@ -234,13 +339,22 @@ export function BrainStage({ skills, fill = 0 }: { skills: SkillBox[]; fill?: nu
             inert={!shown}
             onPointerEnter={show}
           >
-            <div className="flex min-w-36 flex-col gap-1 rounded-md border border-gray-200 bg-white/90 p-3 shadow-sm backdrop-blur-sm">
-              <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500">{s.label}</span>
+            {/* A very slow, very small drift, each bubble on its own timing (none with reduced motion). */}
+            <div
+              className={`group relative flex min-w-36 flex-col gap-1 px-6 py-4 transition-colors duration-300 motion-safe:animate-[wipe-drift_var(--drift-ms)_ease-in-out_infinite] ${finished ? "text-gray-400" : "text-gray-900"}`}
+              style={{ "--drift-ms": `${17 + ((i * 7) % 9)}s`, animationDelay: `-${i * 3.1}s`, animationDirection: i % 2 ? "reverse" : "normal" } as CSSProperties}
+            >
+              <Bubble done={finished} seed={i * 101 + 7} />
+              <span className={`relative text-[11px] font-medium uppercase tracking-[0.14em] ${finished ? "text-gray-400" : "text-gray-500"}`}>
+                {s.label}
+                {finished && <span className="sr-only"> (done today)</span>}
+              </span>
               {s.drills.map((d) => (
                 <Link
                   key={d.id}
                   href={`/drills/${d.id}`}
-                  className="group flex items-center justify-between gap-4 rounded px-1 py-0.5 -mx-1 text-gray-900 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400"
+                  // With one drill, the link's invisible ::after covers the whole circle, so a click anywhere in it opens the drill.
+                  className={`flex items-center justify-between gap-4 rounded px-1 py-0.5 -mx-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400 ${s.drills.length === 1 ? "after:absolute after:-inset-x-5 after:-inset-y-4 after:rounded-[50%] after:content-['']" : "relative"} ${finished ? "text-gray-400" : "text-gray-900"}`}
                 >
                   <span>{d.name}</span>
                   <span aria-hidden className="text-gray-400 transition-transform duration-200 group-hover:translate-x-0.5">→</span>

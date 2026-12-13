@@ -15,6 +15,12 @@ export function clearLoadCache() {
   inflight.clear();
 }
 
+/** Forgets one key's data, so the next visit loads it again (e.g. after the user changes their name). */
+export function forgetLoad(key: string) {
+  cache.delete(key);
+  inflight.delete(key);
+}
+
 function run<T>(key: string, load: () => Promise<T>): Promise<T> {
   const p: Promise<T> = load().then(
     (d) => {
