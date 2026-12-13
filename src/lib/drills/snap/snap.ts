@@ -55,3 +55,25 @@ export function snapAccuracy(trials: SnapTrial[]): number | null {
   if (trials.length === 0) return null;
   return trials.filter(isValidTrial).length / trials.length;
 }
+
+type Raf = (cb: (t: number) => void) => number;
+
+/**
+ * Calls back when a change made now (green) has reached the screen: two animation frames later.
+ * The first frame is the one that paints the change; the start of the next one is about when it is
+ * shown. Call it right after the change is in the DOM. The time given is on the same clock as
+ * performance.now() and event.timeStamp. Returns a function that cancels the measurement.
+ */
+export function onShown(raf: Raf, cancel: (id: number) => void, cb: (t: number) => void): () => void {
+  let id = raf(() => { id = raf(cb); });
+  return () => cancel(id);
+}
+
+/**
+ * Press time minus the time green was shown, in whole ms. A press before green was measured
+ * (goAt null) or before it (negative) gives 0: an anticipation, so the try is repeated.
+ */
+export function reactionTimeMs(goAt: number | null, pressAt: number): number {
+  if (goAt === null) return 0;
+  return Math.max(0, Math.round(pressAt - goAt));
+}

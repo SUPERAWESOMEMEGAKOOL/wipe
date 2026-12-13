@@ -61,3 +61,48 @@ test("accuracy is valid tries out of all tries (false starts and anticipations a
   expect(snapAccuracy(Array(5).fill(rt(250)))).toBe(1);
   expect(snapAccuracy([])).toBeNull();
 });
+
+import { onShown, reactionTimeMs } from "./snap";
+
+/** Fake requestAnimationFrame: callbacks wait until the test runs the next frame. */
+function fakeFrames() {
+  let queue: { id: number; cb: (t: number) => void }[] = [];
+  let nextId = 1;
+  return {
+    raf: (cb: (t: number) => void) => { const id = nextId++; queue.push({ id, cb }); return id; },
+    cancel: (id: number) => { queue = queue.filter((q) => q.id !== id); },
+    frame: (t: number) => { const run = queue; queue = []; for (const q of run) q.cb(t); },
+  };
+}
+
+test("green counts as shown at the frame after the one that paints it", () => {
+  const f = fakeFrames();
+  const shown: number[] = [];
+  onShown(f.raf, f.cancel, (t) => shown.push(t));
+  f.frame(1000); // this frame paints green
+  expect(shown).toEqual([]);
+  f.frame(1016.7); // next frame: green is on screen
+  expect(shown).toEqual([1016.7]);
+  f.frame(1033.4);
+  expect(shown).toEqual([1016.7]);
+});
+
+test("cancelling stops the measurement at either frame", () => {
+  for (const framesBeforeCancel of [0, 1]) {
+    const f = fakeFrames();
+    const shown: number[] = [];
+    const cancel = onShown(f.raf, f.cancel, (t) => shown.push(t));
+    for (let i = 0; i < framesBeforeCancel; i++) f.frame(1000 + i);
+    cancel();
+    f.frame(2000);
+    f.frame(3000);
+    expect(shown).toEqual([]);
+  }
+});
+
+test("reaction time is press minus shown, and a press before green is measured is an anticipation", () => {
+  expect(reactionTimeMs(1016.7, 1260.2)).toBe(244);
+  expect(reactionTimeMs(null, 1260)).toBe(0);
+  expect(isValidTrial({ rtMs: reactionTimeMs(null, 1260), falseStart: false })).toBe(false);
+  expect(reactionTimeMs(1016.7, 1010)).toBe(0);
+});

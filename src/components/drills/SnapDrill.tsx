@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { getLevelParams } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
-import { isValidTrial, randomForeperiod, scoreSnap, snapAccuracy, snapRunOutcome, type SnapTrial } from "@/lib/drills/snap/snap";
+import {
+  isValidTrial, onShown, randomForeperiod, reactionTimeMs, scoreSnap, snapAccuracy, snapRunOutcome, type SnapTrial,
+} from "@/lib/drills/snap/snap";
 import { createRng } from "@/lib/random";
 import type { DrillProps, TrialRecord } from "@/lib/drills/types";
 import { DrillFrame } from "@/components/drill/DrillFrame";
@@ -46,8 +48,11 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
 
   const [startedAtMs] = useState(() => Date.now());
   const [rng] = useState(() => createRng(Date.now()));
-  const trials = useRef<(SnapTrial & { foreperiodMs: number; at: number })[]>([]);
-  const goAt = useRef(0);
+  const trials = useRef<(SnapTrial & { foreperiodMs: number; paintDelayMs: number | null; at: number })[]>([]);
+  /** When green reached the screen (performance.now clock). Null until it is measured. */
+  const goAt = useRef<number | null>(null);
+  /** When the wait timer fired, to keep the delay until green was shown with each try. */
+  const goTimerAt = useRef(0);
   const foreperiod = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finished = useRef(false);
@@ -62,11 +67,19 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
   function startTry() {
     setPhase("waiting");
     foreperiod.current = randomForeperiod(rng, params.minWaitMs, params.maxWaitMs);
+    goAt.current = null;
     timer.current = setTimeout(() => {
-      goAt.current = performance.now();
+      goTimerAt.current = performance.now();
       setPhase("go");
     }, foreperiod.current);
   }
+
+  // Time green from when it reaches the screen, not from when the timer fired: React still has to
+  // draw it, and the browser has to paint it. A layout effect runs right after green is in the page.
+  useLayoutEffect(() => {
+    if (phase !== "go") return;
+    return onShown((cb) => requestAnimationFrame(cb), (id) => cancelAnimationFrame(id), (t) => { goAt.current = t; });
+  }, [phase]);
 
   function finish() {
     const s = scoreSnap(trials.current);
@@ -81,7 +94,7 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
     finished.current = true;
     const records: TrialRecord[] = trials.current.map((t, i) => ({
       index: i, level: lvl, correct: isValidTrial(t), rtMs: t.rtMs,
-      data: { falseStart: t.falseStart, foreperiodMs: t.foreperiodMs }, at: t.at,
+      data: { falseStart: t.falseStart, foreperiodMs: t.foreperiodMs, paintDelayMs: t.paintDelayMs }, at: t.at,
     }));
     onFinish(buildResult({
       drillId: "snap", mode, levelStart: lvl, levelEnd: lvl,
@@ -91,12 +104,14 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
   }
 
   function record(trial: SnapTrial) {
-    trials.current.push({ ...trial, foreperiodMs: foreperiod.current, at: Date.now() - startedAtMs });
+    const paintDelayMs = trial.falseStart || goAt.current === null ? null : Math.round(goAt.current - goTimerAt.current);
+    trials.current.push({ ...trial, foreperiodMs: foreperiod.current, paintDelayMs, at: Date.now() - startedAtMs });
     setValidCount(trials.current.filter(isValidTrial).length);
     setRunOver(snapRunOutcome(trials.current, target, mode) !== "continue");
   }
 
-  function onPress() {
+  /** pressAt: the press event's own time (event.timeStamp), so a busy page does not add to the reaction time. */
+  function onPress(pressAt: number) {
     if (finished.current) return;
     switch (phase) {
       case "waiting":
@@ -105,7 +120,7 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
         setPhase("tooSoon");
         return;
       case "go": {
-        const rt = Math.round(performance.now() - goAt.current);
+        const rt = reactionTimeMs(goAt.current, pressAt);
         const trial = { rtMs: rt, falseStart: false };
         record(trial);
         setLastText(isValidTrial(trial) ? `${rt} ms` : "Too fast to be a reaction (under 100 ms). This try is repeated.");
@@ -123,7 +138,7 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
     if (e.code !== "Space") return;
     e.preventDefault();
     if (e.repeat) return; // holding Space down must not start or answer tries
-    onPress();
+    onPress(e.timeStamp);
   });
   useEffect(() => {
     window.addEventListener("keydown", onKey);
@@ -145,7 +160,7 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
       role="button"
       tabIndex={0}
       aria-live="polite"
-      onPointerDown={onPress}
+      onPointerDown={(e) => onPress(e.timeStamp)}
       className={`fixed inset-0 z-50 flex select-none flex-col items-center justify-center gap-4 p-6 text-center ${LOOK[phase]}`}
     >
       <p className="absolute top-4 text-sm opacity-80">{validCount} / {target}</p>
