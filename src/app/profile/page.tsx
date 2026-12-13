@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { loadHistory } from "@/lib/db/load";
 import { DRILL_ORDER, DRILLS } from "@/lib/drills/registry";
 import { batteryStatus, dayOneScores, standardScores } from "@/lib/engine/battery";
-import { progressIndex } from "@/lib/engine/progress";
+import { progressVsDayOne } from "@/lib/engine/progress";
 import { useLoad } from "@/lib/use-load";
 import { formatChange, formatScore } from "@/components/drill/format";
 import { Sparkline } from "@/components/drill/Sparkline";
@@ -31,7 +31,7 @@ export default function ProfilePage() {
         {DRILL_ORDER.map((d) => {
           const def = DRILLS[d];
           const scores = standardScores(d, data.results, data.runs[d]);
-          const progress = dayOne[d] === null ? null : progressIndex(dayOne[d], scores, def.higherIsBetter);
+          const progress = dayOne[d] === null ? null : progressVsDayOne(dayOne[d], scores, def.higherIsBetter);
           const cp = lastCheckpoint === null ? null : data.results.find((r) => r.kind === "checkpoint" && r.checkpointNumber === lastCheckpoint && r.drillId === d);
           return (
             <li key={d} className="flex flex-col gap-1 border-b border-gray-200 pb-3">

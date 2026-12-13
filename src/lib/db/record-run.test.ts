@@ -115,6 +115,6 @@ test("standard tests compare with Day One and every earlier standard test, whate
   levelHistory.mockResolvedValue({ count: 3, last: 31, bestBeforeLast: 40 });
   const standard = { ...result, mode: "standard" as const, levelStart: 5, levelEnd: 5, atStandardSettings: true, score: 35 };
   const recorded = await recordRun(fakeDb().sb, standard, null, null, [], 20, RUN_ID);
-  expect(recorded.summary).toMatchObject({ pb: 40, isNewPb: false, vsDayOne: 0.75 });
+  expect(recorded.summary).toMatchObject({ pb: 40, isNewPb: false, vsDayOne: { kind: "percent", value: 0.75 } });
   expect(levelHistory).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ mode: "standard", level: null }));
 });
