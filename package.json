@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "words": "tsx scripts/build-word-lists.ts"
+    "words": "tsx scripts/build-word-lists.ts",
+    "marsib": "tsx scripts/import-marsib.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

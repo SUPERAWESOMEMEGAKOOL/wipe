@@ -1,0 +1,8 @@
+Matrix Reasoning Item Bank (MaRs-IB) — images in this folder.
+Chierchia, G., Fuhrmann, D., Knoll, L. J., Pi-Sunyer, B. P., Sakhardande, A. L., & Blakemore, S. J. (2019).
+The matrix reasoning item bank (MaRs-IB): novel, open-access abstract reasoning items for adolescents and adults.
+Royal Society Open Science, 6(10), 190232. https://doi.org/10.1098/rsos.190232 — source: https://osf.io/g96f4/
+Item set 1, test form 1, minimal-difference distractors. Files renamed to <item>/{M,T1..T4}.jpeg; T1 is the correct answer.
+Use is limited to non-commercial purposes. MaRs-IB is not an IQ test.
+
+Creative Commons Attribution-NonCommercial 3.0 Unported — https://creativecommons.org/licenses/by-nc/3.0/legalcode

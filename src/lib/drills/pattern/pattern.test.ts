@@ -1,89 +1,55 @@
-import { describe, expect, test } from "vitest";
-import { ATTRIBUTES, baselinePuzzles, generatePuzzle, type PatternParams, type Tile } from "./pattern";
-import { getLevelParams } from "../registry";
+import { expect, test } from "vitest";
+import {
+  BASELINE_ITEMS, MARSIB_ITEMS, MARSIB_LEVELS, PRACTICE_ITEM, baselineSet, imageUrl, levelOf, optionOrder, trainingPool,
+} from "./pattern";
 import { createRng } from "@/lib/random";
 
-type Attr = (typeof ATTRIBUTES)[number];
-const at = (g: Tile[], r: number, c: number) => g[r * 3 + c];
-const distinct = <T,>(xs: T[]) => new Set(xs).size === xs.length;
-
-/** True when the completed grid follows the rule for one attribute. */
-function followsRule(g: Tile[], attr: Attr, type: string): boolean {
-  const v = (r: number, c: number) => at(g, r, c)[attr];
-  const rows = [0, 1, 2].map((r) => [0, 1, 2].map((c) => v(r, c)));
-  const cols = [0, 1, 2].map((c) => [0, 1, 2].map((r) => v(r, c)));
-  const allSame = (xs: unknown[]) => xs.every((x) => x === xs[0]);
-  switch (type) {
-    case "constant": return allSame(rows.flat());
-    case "row": return rows.every(allSame) && distinct(rows.map((r) => r[0]));
-    case "column": return cols.every(allSame) && distinct(cols.map((c) => c[0]));
-    case "distribution": {
-      // Every row is the same set of 3 values, in a different order (a Latin square).
-      const set = [...rows[0]].sort().join();
-      return rows.every((r) => distinct(r) && [...r].sort().join() === set) && cols.every(distinct);
-    }
-    default: return false;
+test("all 80 MaRs-IB items are present, each with a level 1–6", () => {
+  expect(MARSIB_ITEMS).toHaveLength(80);
+  for (const it of MARSIB_ITEMS) {
+    expect(levelOf(it.item)).toBeGreaterThanOrEqual(1);
+    expect(levelOf(it.item)).toBeLessThanOrEqual(MARSIB_LEVELS);
   }
-}
-
-function checkRules(grid: (Tile | null)[], tile: Tile, rules: string[]): boolean {
-  const g = [...grid.slice(0, 8), tile] as Tile[];
-  return rules.every((r) => {
-    const [attr, type] = r.split(":");
-    return followsRule(g, attr as Attr, type);
-  });
-}
-
-const sameTile = (a: Tile, b: Tile) => ATTRIBUTES.every((k) => a[k] === b[k]);
-const diffCount = (a: Tile, b: Tile) => ATTRIBUTES.filter((k) => a[k] !== b[k]).length;
-
-describe.each([1, 2, 3, 4, 5, 6, 7, 8])("level %i", (level) => {
-  const params = getLevelParams<PatternParams>("pattern", level);
-  const rng = createRng(level * 101);
-  const puzzles = Array.from({ length: 200 }, () => generatePuzzle(rng, params));
-
-  test("grid has 9 cells with the last one missing", () => {
-    for (const p of puzzles) {
-      expect(p.grid).toHaveLength(9);
-      expect(p.grid[8]).toBeNull();
-      expect(p.grid.slice(0, 8).every((t) => t !== null)).toBe(true);
-    }
-  });
-
-  test("number of varying rules matches the level", () => {
-    for (const p of puzzles) expect(p.rules.filter((r) => !r.endsWith(":constant"))).toHaveLength(params.rules);
-  });
-
-  test("options are distinct and only the answer follows every rule", () => {
-    for (const p of puzzles) {
-      expect(p.options).toHaveLength(params.options);
-      for (let i = 0; i < p.options.length; i++)
-        for (let j = i + 1; j < p.options.length; j++) expect(sameTile(p.options[i], p.options[j])).toBe(false);
-      expect(checkRules(p.grid, p.options[p.answerIndex], p.rules)).toBe(true);
-      p.options.forEach((o, i) => { if (i !== p.answerIndex) expect(checkRules(p.grid, o, p.rules)).toBe(false); });
-    }
-  });
-
-  test("distractor similarity", () => {
-    for (const p of puzzles) {
-      const answer = p.options[p.answerIndex];
-      p.options.forEach((o, i) => {
-        if (i === p.answerIndex) return;
-        if (params.similarity === "high") expect(diffCount(o, answer)).toBe(1);
-        else expect(diffCount(o, answer)).toBeGreaterThanOrEqual(2);
-      });
-    }
-  });
+  expect(MARSIB_LEVELS).toBe(6);
 });
 
-test("answer position varies", () => {
-  const rng = createRng(77);
-  const positions = new Set(Array.from({ length: 100 }, () => generatePuzzle(rng, getLevelParams<PatternParams>("pattern", 1)).answerIndex));
-  expect(positions.size).toBeGreaterThan(2);
+test("level follows the published dimensionality score, with 6–8 grouped as level 6", () => {
+  const byDim = (d: number) => MARSIB_ITEMS.find((it) => it.dimensionality === d)!.item;
+  expect(levelOf(byDim(1))).toBe(1);
+  expect(levelOf(byDim(5))).toBe(5);
+  expect(levelOf(byDim(8))).toBe(6);
 });
 
-test("baseline set is fixed and has 12 puzzles", () => {
-  const a = baselinePuzzles();
-  expect(a).toHaveLength(12);
-  expect(baselinePuzzles()).toEqual(a);
+test("baseline: 12 items, 2 per level, from easy to hard", () => {
+  expect(BASELINE_ITEMS).toHaveLength(12);
+  expect(BASELINE_ITEMS.map(levelOf)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
+});
+
+test("training never uses a baseline or practice item", () => {
+  for (let level = 1; level <= MARSIB_LEVELS; level++) {
+    const pool = trainingPool(level);
+    expect(pool.length).toBeGreaterThan(0);
+    for (const item of pool) {
+      expect(BASELINE_ITEMS).not.toContain(item);
+      expect(item).not.toBe(PRACTICE_ITEM);
+      expect(levelOf(item)).toBe(level);
+    }
+  }
+  expect(BASELINE_ITEMS).not.toContain(PRACTICE_ITEM);
+  expect(levelOf(PRACTICE_ITEM)).toBe(1);
+});
+
+test("option order is a shuffle of the 4 options", () => {
+  const order = optionOrder(createRng(1));
+  expect([...order].sort()).toEqual([1, 2, 3, 4]);
+});
+
+test("baseline set is the same every time", () => {
+  expect(baselineSet()).toEqual(baselineSet());
+  expect(baselineSet().map((b) => b.item)).toEqual(BASELINE_ITEMS);
+});
+
+test("image URLs", () => {
+  expect(imageUrl(10, "M")).toBe("/marsib/10/M.jpeg");
+  expect(imageUrl(10, 1)).toBe("/marsib/10/T1.jpeg");
 });

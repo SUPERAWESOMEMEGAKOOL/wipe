@@ -1,99 +1,60 @@
-import { pick, randInt, shuffle, createRng, type Rng } from "@/lib/random";
-import { getLevelParams } from "../registry";
-
-export type Shape = "circle" | "square" | "triangle" | "diamond";
-export type Colour = "red" | "blue" | "green" | "yellow";
-export type Size = "small" | "medium" | "large";
-export interface Tile {
-  shape: Shape;
-  colour: Colour;
-  count: 1 | 2 | 3;
-  size: Size;
-}
-export type PatternParams = { rules: number; similarity: "low" | "high"; options: number };
-export interface Puzzle {
-  /** 9 cells, row by row. Cell 8 (bottom right) is the missing one. */
-  grid: (Tile | null)[];
-  options: Tile[];
-  answerIndex: number;
-  /** One rule per attribute, e.g. "shape:row" or "size:constant". */
-  rules: string[];
-}
-
-export const ATTRIBUTES = ["shape", "colour", "count", "size"] as const;
-type Attr = (typeof ATTRIBUTES)[number];
-type RuleType = "row" | "column" | "distribution";
-
-const DOMAIN: Record<Attr, readonly (string | number)[]> = {
-  shape: ["circle", "square", "triangle", "diamond"],
-  colour: ["red", "blue", "green", "yellow"],
-  count: [1, 2, 3],
-  size: ["small", "medium", "large"],
-};
-
-const sameTile = (a: Tile, b: Tile) => ATTRIBUTES.every((k) => a[k] === b[k]);
-const diffCount = (a: Tile, b: Tile) => ATTRIBUTES.filter((k) => a[k] !== b[k]).length;
-
-/** Value of one attribute at (row, col) under a rule, using three values v. */
-function valueAt(type: RuleType | "constant", v: (string | number)[], r: number, c: number, shift: number) {
-  switch (type) {
-    case "constant": return v[0];
-    case "row": return v[r];
-    case "column": return v[c];
-    case "distribution": return v[(c + shift * r) % 3];
-  }
-}
-
-function randomTile(rng: Rng): Tile {
-  return Object.fromEntries(ATTRIBUTES.map((k) => [k, pick(rng, DOMAIN[k])])) as unknown as Tile;
-}
-
-/** Answer with exactly one attribute changed. */
-function nearMiss(rng: Rng, answer: Tile): Tile {
-  const k = pick(rng, ATTRIBUTES);
-  const value = pick(rng, DOMAIN[k].filter((x) => x !== answer[k]));
-  return { ...answer, [k]: value } as Tile;
-}
-
 /**
- * Builds a 3×3 matrix puzzle. `rules` attributes vary by a rule (row, column or
- * distribution); the rest stay constant. Any tile other than the answer breaks a rule.
+ * Pattern = matrix reasoning with MaRs-IB items (Chierchia et al. 2019, https://osf.io/g96f4/,
+ * CC BY-NC 3.0). Images live in public/marsib/<item>/; T1 is always the correct answer.
+ * Levels come from the published dimensionality score (a difficulty predictor).
  */
-export function generatePuzzle(rng: Rng, p: PatternParams): Puzzle {
-  const varying = new Set(shuffle(rng, ATTRIBUTES).slice(0, p.rules));
-  const plan = ATTRIBUTES.map((attr) => {
-    const type: RuleType | "constant" = varying.has(attr) ? pick(rng, ["row", "column", "distribution"] as const) : "constant";
-    return { attr, type, values: shuffle(rng, DOMAIN[attr]).slice(0, 3), shift: randInt(rng, 1, 2) };
-  });
+import { createRng, shuffle, type Rng } from "@/lib/random";
+import marsib from "./marsib.json";
 
-  const cells: Tile[] = Array.from({ length: 9 }, (_, i) =>
-    Object.fromEntries(plan.map((a) => [a.attr, valueAt(a.type, a.values, Math.floor(i / 3), i % 3, a.shift)])) as unknown as Tile,
-  );
-  const answer = cells[8];
+export interface MarsibItem {
+  item: number;
+  dimensionality: number;
+  percentCorrect: number | null;
+  n: number;
+}
+export type OptionId = 1 | 2 | 3 | 4;
+export type PatternParams = { options: number };
 
-  const distractors: Tile[] = [];
-  let guard = 0;
-  while (distractors.length < p.options - 1 && guard++ < 1000) {
-    const d = p.similarity === "high" ? nearMiss(rng, answer) : randomTile(rng);
-    if (p.similarity === "low" && diffCount(d, answer) < 2) continue;
-    if (sameTile(d, answer) || distractors.some((x) => sameTile(x, d))) continue;
-    distractors.push(d);
-  }
+export const MARSIB_ITEMS: MarsibItem[] = marsib as MarsibItem[];
+export const MARSIB_LEVELS = 6;
+export const CORRECT_OPTION: OptionId = 1;
+/** MaRs-IB procedure: at most 30 seconds per item. */
+export const SECONDS_PER_ITEM = 30;
 
-  const options = shuffle(rng, [answer, ...distractors]);
-  return {
-    grid: [...cells.slice(0, 8), null],
-    options,
-    answerIndex: options.indexOf(answer),
-    rules: plan.map((a) => `${a.attr}:${a.type}`),
-  };
+const byItem = new Map(MARSIB_ITEMS.map((it) => [it.item, it]));
+
+/** Level 1–6: dimensionality 1–5 map directly, 6–8 are grouped as level 6. */
+export function levelOf(item: number): number {
+  const it = byItem.get(item);
+  if (!it) throw new Error(`Unknown MaRs-IB item ${item}`);
+  return Math.min(it.dimensionality, MARSIB_LEVELS);
+}
+
+const itemsAtLevel = (level: number) => MARSIB_ITEMS.filter((it) => levelOf(it.item) === level).map((it) => it.item).sort((a, b) => a - b);
+
+/** Fixed test set: the 2 lowest-numbered (best-normed) items of each level, easy to hard. */
+export const BASELINE_ITEMS: number[] = Array.from({ length: MARSIB_LEVELS }, (_, i) => itemsAtLevel(i + 1).slice(0, 2)).flat();
+/** Practice: the first level-1 item that is not in the test set. */
+export const PRACTICE_ITEM: number = itemsAtLevel(1).find((i) => !BASELINE_ITEMS.includes(i)) as number;
+
+/** Items for training at a level (never test or practice items, so training does not inflate "vs Day One"). */
+export function trainingPool(level: number): number[] {
+  return itemsAtLevel(level).filter((i) => !BASELINE_ITEMS.includes(i) && i !== PRACTICE_ITEM);
+}
+
+/** The 4 options in display order (T1 is correct). */
+export function optionOrder(rng: Rng): OptionId[] {
+  return shuffle(rng, [1, 2, 3, 4] as OptionId[]);
 }
 
 export const BASELINE_SEED = 20261213;
-const BASELINE_LEVELS = [1, 1, 1, 3, 3, 3, 5, 5, 5, 7, 7, 7];
 
-/** The fixed 12-item baseline set: identical for every user and every checkpoint. */
-export function baselinePuzzles(): Puzzle[] {
+/** The test set with a fixed option order, identical for every user and every checkpoint. */
+export function baselineSet(): { item: number; order: OptionId[] }[] {
   const rng = createRng(BASELINE_SEED);
-  return BASELINE_LEVELS.map((level) => generatePuzzle(rng, getLevelParams<PatternParams>("pattern", level)));
+  return BASELINE_ITEMS.map((item) => ({ item, order: optionOrder(rng) }));
+}
+
+export function imageUrl(item: number, part: "M" | OptionId): string {
+  return `/marsib/${item}/${part === "M" ? "M" : `T${part}`}.jpeg`;
 }

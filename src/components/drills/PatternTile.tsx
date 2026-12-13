@@ -1,4 +1,5 @@
-import type { Tile } from "@/lib/drills/pattern/pattern";
+// UNUSED since v1.1 (Pattern now uses MaRs-IB pictures). Kept until the owner agrees to delete it.
+type Tile = { shape: "circle" | "square" | "triangle" | "diamond"; colour: "red" | "blue" | "green" | "yellow"; size: "small" | "medium" | "large"; count: number };
 
 const FILL: Record<Tile["colour"], string> = { red: "#d62728", blue: "#1f77b4", green: "#2ca02c", yellow: "#e8b100" };
 const SCALE: Record<Tile["size"], number> = { small: 0.45, medium: 0.7, large: 0.95 };
