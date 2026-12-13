@@ -5,7 +5,8 @@
  * correct. Option 1 (MaRs-IB's T1) is always the correct answer.
  * Levels come from the published dimensionality score (a difficulty predictor).
  */
-import { createRng, shuffle, type Rng } from "@/lib/random";
+import { createRng, pick, shuffle, type Rng } from "@/lib/random";
+import { stepStaircase, type StaircaseState } from "@/lib/engine/staircase";
 import marsib from "./marsib.json";
 
 export interface MarsibItem {
@@ -64,4 +65,31 @@ export function imageUrl(item: number, part: "M" | OptionId): string {
   const it = byItem.get(item);
   if (!it) throw new Error(`Unknown MaRs-IB item ${item}`);
   return `/marsib/${item}/${it.options[part - 1]}.jpeg`;
+}
+
+/** All images of an item: the matrix, then options 1–4. */
+export function itemImageUrls(item: number): string[] {
+  return [imageUrl(item, "M"), ...([1, 2, 3, 4] as const).map((o) => imageUrl(item, o))];
+}
+
+/** An item as shown: which puzzle, and its options in display order. */
+export type Shown = { item: number; order: OptionId[] };
+
+/** A training item at this level that was not shown yet in this run (repeats only when the level runs out). */
+export function nextTrainingItem(rng: Rng, level: number, used: number[]): Shown {
+  const pool = trainingPool(level);
+  const fresh = pool.filter((i) => !used.includes(i));
+  return { item: pick(rng, fresh.length ? fresh : pool), order: optionOrder(rng) };
+}
+
+/**
+ * Training: the next item after a right and after a wrong answer, picked before the user answers,
+ * so both can be preloaded and the next puzzle appears without waiting.
+ */
+export function nextCandidates(rng: Rng, stair: StaircaseState, used: number[]): Record<"correct" | "wrong", { stair: StaircaseState; shown: Shown }> {
+  const after = (correct: boolean) => {
+    const next = stepStaircase(stair, correct);
+    return { stair: next, shown: nextTrainingItem(rng, next.level, used) };
+  };
+  return { correct: after(true), wrong: after(false) };
 }

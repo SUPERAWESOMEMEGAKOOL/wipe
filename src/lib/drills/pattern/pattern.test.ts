@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
 import {
-  BASELINE_ITEMS, MARSIB_ITEMS, MARSIB_LEVELS, PRACTICE_ITEM, baselineSet, imageUrl, levelOf, optionOrder, trainingPool,
+  BASELINE_ITEMS, MARSIB_ITEMS, MARSIB_LEVELS, PRACTICE_ITEM, baselineSet, imageUrl, itemImageUrls, levelOf, nextCandidates,
+  optionOrder, trainingPool,
 } from "./pattern";
+import { createStaircase, stepStaircase } from "@/lib/engine/staircase";
 import { createRng } from "@/lib/random";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -65,5 +67,25 @@ test("every image file exists, and no T1–T4 file is left that would give the a
   for (const it of MARSIB_ITEMS) {
     for (const part of ["M", 1, 2, 3, 4] as const) expect(existsSync(path.join(dir, imageUrl(it.item, part)))).toBe(true);
     expect(readdirSync(path.join(dir, "marsib", String(it.item))).filter((f) => /^T\d/.test(f))).toEqual([]);
+  }
+});
+
+test("an item's images: the matrix and the 4 options", () => {
+  expect(itemImageUrls(10)).toEqual(["M", 1, 2, 3, 4].map((p) => imageUrl(10, p as "M" | 1 | 2 | 3 | 4)));
+});
+
+test("training: both possible next items are picked ahead, at the level each answer leads to", () => {
+  const rng = createRng(5);
+  for (const stair of [createStaircase(3, 1, 6), { ...createStaircase(3, 1, 6), streak: 2 }, createStaircase(1, 1, 6), createStaircase(6, 1, 6)]) {
+    const used = trainingPool(stair.level).slice(0, 2);
+    const next = nextCandidates(rng, stair, used);
+    expect(levelOf(next.correct.shown.item)).toBe(stepStaircase(stair, true).level);
+    expect(levelOf(next.wrong.shown.item)).toBe(stepStaircase(stair, false).level);
+    expect(next.correct.stair).toEqual(stepStaircase(stair, true));
+    expect(next.wrong.stair).toEqual(stepStaircase(stair, false));
+    for (const c of [next.correct, next.wrong]) {
+      expect(used).not.toContain(c.shown.item);
+      expect([...c.shown.order].sort()).toEqual([1, 2, 3, 4]);
+    }
   }
 });

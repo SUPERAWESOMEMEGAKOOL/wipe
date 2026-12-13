@@ -5,20 +5,20 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { maxLevel } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
 import {
-  CORRECT_OPTION, PRACTICE_ITEM, SECONDS_PER_ITEM, baselineSet, imageUrl, levelOf, optionOrder, trainingPool,
-  type OptionId,
+  CORRECT_OPTION, PRACTICE_ITEM, SECONDS_PER_ITEM, baselineSet, imageUrl, itemImageUrls, levelOf, nextCandidates,
+  nextTrainingItem, optionOrder, type OptionId, type Shown,
 } from "@/lib/drills/pattern/pattern";
-import { createStaircase, stepStaircase, type StaircaseState } from "@/lib/engine/staircase";
+import { createStaircase, type StaircaseState } from "@/lib/engine/staircase";
 import { shouldEndEarly } from "@/lib/engine/fatigue";
-import { createRng, pick, type Rng } from "@/lib/random";
+import { createRng } from "@/lib/random";
+import { preloadImages } from "@/lib/preload";
 import type { DrillProps, DrillResult, TrialRecord } from "@/lib/drills/types";
 import { nowMs } from "@/lib/time";
 import { finishOnce } from "@/lib/drills/finish-once";
 import { DrillFrame } from "@/components/drill/DrillFrame";
+import { Button } from "@/components/ui";
 
 const TRAINING_TRIALS = 12;
-
-type Shown = { item: number; order: OptionId[] };
 
 export function PatternDrill(props: DrillProps) {
   const timed = props.mode === "baseline" || props.mode === "standard";
@@ -30,15 +30,9 @@ export function PatternDrill(props: DrillProps) {
   );
 }
 
-/** A training item at this level that was not shown yet in this run (repeats only when the level runs out). */
-function nextTrainingItem(rng: Rng, level: number, used: number[]): Shown {
-  const pool = trainingPool(level);
-  const fresh = pool.filter((i) => !used.includes(i));
-  return { item: pick(rng, fresh.length ? fresh : pool), order: optionOrder(rng) };
-}
-
 function PatternRun({ mode, level, onFinish }: DrillProps) {
   const fixedSet = mode === "baseline" || mode === "standard";
+  const training = mode === "training";
   const startLevel = Math.min(levelForMode("pattern", mode, level), maxLevel("pattern"));
   const total = fixedSet ? 12 : mode === "practice" ? 1 : TRAINING_TRIALS;
 
@@ -50,9 +44,37 @@ function PatternRun({ mode, level, onFinish }: DrillProps) {
     fixedSet ? fixed[0]
       : mode === "practice" ? { item: PRACTICE_ITEM, order: optionOrder(rng) }
         : nextTrainingItem(rng, startLevel, []));
+  /** Training: the next item after a right and after a wrong answer, picked ahead so both can be preloaded. */
+  const [next, setNext] = useState(() => (training ? nextCandidates(rng, stair, [shown.item]) : null));
   const [trials, setTrials] = useState<TrialRecord[]>([]);
-  const [shownAt, setShownAt] = useState(() => Date.now());
+  const [shownAt, setShownAt] = useState(0);
+  /** The puzzle (by index) whose images are all loaded. Its clock starts only then. */
+  const [readyIndex, setReadyIndex] = useState<number | null>(null);
+  const [failedIndex, setFailedIndex] = useState<number | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [guard] = useState(() => finishOnce((r: DrillResult, cb: (r: DrillResult) => void) => cb(r)));
+
+  const index = trials.length;
+  const ready = readyIndex === index;
+
+  // Show the puzzle, and start its clock, only once the grid and all 4 options have loaded,
+  // so a slow connection does not eat into the 30 seconds.
+  useEffect(() => {
+    let live = true;
+    preloadImages(itemImageUrls(shown.item)).then(
+      () => { if (live) { setShownAt(nowMs()); setReadyIndex(index); } },
+      () => { if (live) setFailedIndex(index); },
+    );
+    return () => { live = false; };
+  }, [shown, index, loadAttempt]);
+
+  // While the user works on this puzzle, load the next one (training: both possible next ones).
+  useEffect(() => {
+    if (!ready) return;
+    const upcoming = fixedSet ? fixed.slice(index + 1, index + 2) : next ? [next.correct.shown, next.wrong.shown] : [];
+    // A failure here is fine: the puzzle is loaded again (with a retry) when it is shown.
+    for (const s of upcoming) preloadImages(itemImageUrls(s.item)).catch(() => {});
+  }, [ready, fixedSet, fixed, index, next]);
 
   function finish(all: TrialRecord[], endedEarly: boolean, endLevel: number) {
     const correct = all.filter((t) => t.correct);
@@ -66,45 +88,67 @@ function PatternRun({ mode, level, onFinish }: DrillProps) {
 
   /** chosen = null means the time ran out (counts as wrong). No right/wrong message is shown. */
   function choose(chosen: OptionId | null) {
-    if (guard.done()) return;
+    if (guard.done() || !ready) return;
     const now = nowMs();
     const correct = chosen === CORRECT_OPTION;
     const all = [...trials, {
-      index: trials.length, level: fixedSet ? levelOf(shown.item) : stair.level, correct, rtMs: now - shownAt,
+      index, level: fixedSet ? levelOf(shown.item) : stair.level, correct, rtMs: now - shownAt,
       data: { item: shown.item, order: shown.order, chosen, timedOut: chosen === null }, at: now - startedAtMs,
     }];
     setTrials(all);
 
-    const nextStair = fixedSet || mode === "practice" ? stair : stepStaircase(stair, correct);
-    const endedEarly = mode === "training" && shouldEndEarly(all, startLevel);
+    const upcoming = training && next ? next[correct ? "correct" : "wrong"] : null;
+    const nextStair = upcoming ? upcoming.stair : stair;
+    const endedEarly = training && shouldEndEarly(all, startLevel);
     if (endedEarly || all.length >= total) return finish(all, endedEarly, nextStair.level);
 
     setStair(nextStair);
-    setShown(fixedSet ? fixed[all.length] : nextTrainingItem(rng, nextStair.level, all.map((t) => t.data.item as number)));
-    setShownAt(nowMs());
+    if (upcoming) {
+      setShown(upcoming.shown);
+      setNext(nextCandidates(rng, nextStair, [...all.map((t) => t.data.item as number), upcoming.shown.item]));
+    } else {
+      setShown(fixed[all.length]);
+    }
   }
 
   const onTimeout = useEffectEvent(() => choose(null));
   useEffect(() => {
-    if (!fixedSet) return;
+    if (!fixedSet || !ready) return;
     const id = setTimeout(onTimeout, SECONDS_PER_ITEM * 1000);
     return () => clearTimeout(id);
-  }, [fixedSet, trials.length]);
+  }, [fixedSet, ready, index]);
+
+  if (failedIndex === index && !ready) {
+    return (
+      <div className="flex flex-col gap-4">
+        <p role="alert" className="text-red-700">This puzzle could not be loaded. Check your connection. The timer has not started.</p>
+        <Button onClick={() => { setFailedIndex(null); setLoadAttempt((a) => a + 1); }}>Try again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-gray-600">Puzzle {trials.length + 1} / {total}</p>
-      <Image src={imageUrl(shown.item, "M")} alt={`Puzzle ${shown.item}: a 3×3 grid with the bottom-right square empty`}
-        width={384} height={384} unoptimized priority className="mx-auto w-full max-w-xs rounded border border-gray-300" />
-      <p>Which piece completes the grid?</p>
-      <div className="grid grid-cols-4 gap-2">
-        {shown.order.map((opt, i) => (
-          <button key={`${shown.item}-${opt}`} type="button" onClick={() => choose(opt)}
-            className="rounded border border-gray-300 p-1 hover:bg-gray-100" aria-label={`Option ${i + 1}`}>
-            <Image src={imageUrl(shown.item, opt)} alt="" width={128} height={128} unoptimized className="w-full" />
-          </button>
-        ))}
-      </div>
+      <p className="text-sm text-gray-600">Puzzle {index + 1} / {total}</p>
+      {ready ? (
+        <>
+          <Image src={imageUrl(shown.item, "M")} alt={`Puzzle ${shown.item}: a 3×3 grid with the bottom-right square empty`}
+            width={384} height={384} unoptimized priority className="mx-auto w-full max-w-xs rounded border border-gray-300" />
+          <p>Which piece completes the grid?</p>
+          <div className="grid grid-cols-4 gap-2">
+            {shown.order.map((opt, i) => (
+              <button key={`${shown.item}-${opt}`} type="button" onClick={() => choose(opt)}
+                className="rounded border border-gray-300 p-1 hover:bg-gray-100" aria-label={`Option ${i + 1}`}>
+                <Image src={imageUrl(shown.item, opt)} alt="" width={128} height={128} unoptimized className="w-full" />
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p aria-live="polite" className="mx-auto flex aspect-square w-full max-w-xs items-center justify-center rounded border border-gray-300 text-gray-600">
+          Loading puzzle…
+        </p>
+      )}
     </div>
   );
 }
