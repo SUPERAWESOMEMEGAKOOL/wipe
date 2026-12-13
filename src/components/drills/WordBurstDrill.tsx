@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getLevelParams } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
 import {
-  BASELINE_LETTER, createWordBurst, loadWordSet, pickLetter, submitWord, wordBurstScore, type SubmitOutcome, type WordBurstState,
+  BASELINE_LETTER, autoSubmitDecision, createWordBurst, loadWordData, pickLetter, submitWord, wordBurstScore,
+  type WordBurstState, type WordData,
 } from "@/lib/drills/word-burst/word-burst";
 import { createRng } from "@/lib/random";
 import type { DrillProps, TrialRecord } from "@/lib/drills/types";
@@ -15,13 +16,8 @@ type WordBurstParams = { tier: 1 | 2 | 3 | 4; seconds: number };
 const PRACTICE_SECONDS = 15;
 const PRACTICE_LETTER = "S";
 
-const OUTCOME_TEXT: Record<SubmitOutcome, string> = {
-  accepted: "✓ Counted",
-  duplicate: "Already used",
-  "wrong-letter": "Wrong first letter",
-  "too-short": "Too short",
-  "not-a-word": "Not in the word list",
-};
+/** How long to wait after the last key before a word that could still grow (car → carpet) is sent. */
+const AUTO_SUBMIT_IDLE_MS = 600;
 
 /** Picks the letter and loads its word list before the drill can start. */
 export function WordBurstDrill(props: DrillProps) {
@@ -33,28 +29,29 @@ export function WordBurstDrill(props: DrillProps) {
       : props.mode === "training" ? pickLetter(createRng(Date.now()), params.tier)
       : BASELINE_LETTER,
   );
-  const [words, setWords] = useState<Set<string> | null>(null);
+  const [words, setWords] = useState<WordData | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    loadWordSet(letter).then(setWords, (e: Error) => setError(e.message));
+    loadWordData(letter).then(setWords, (e: Error) => setError(e.message));
   }, [letter]);
 
   if (error) return <p role="alert" className="text-red-700">{error}</p>;
   if (!words) return <Loading />;
   return (
     <DrillFrame drillId="word-burst" mode={props.mode} level={props.level}
-      instructions={`Type as many different English words starting with "${letter}" as you can in ${seconds} seconds. Press Enter or Space after each word.`}>
+      instructions={`Type as many different English words starting with "${letter}" as you can in ${seconds} seconds. A word is sent by itself as soon as you finish typing it (you can also press Enter or Space). Different forms of one word (walk, walks, walked) count as one word.`}>
       <WordBurstRun {...props} letter={letter} words={words} seconds={seconds} level={lvl} />
     </DrillFrame>
   );
 }
 
-function WordBurstRun({ mode, level, onFinish, letter, words, seconds }: DrillProps & { letter: string; words: Set<string>; seconds: number }) {
+function WordBurstRun({ mode, level, onFinish, letter, words, seconds }: DrillProps & { letter: string; words: WordData; seconds: number }) {
   const [startedAtMs] = useState(() => Date.now());
   const state = useRef<WordBurstState>(createWordBurst(letter));
   const trials = useRef<TrialRecord[]>([]);
   const finished = useRef(false);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [accepted, setAccepted] = useState<string[]>([]);
   const [last, setLast] = useState("");
   const [input, setInput] = useState("");
@@ -67,6 +64,7 @@ function WordBurstRun({ mode, level, onFinish, letter, words, seconds }: DrillPr
       if (remaining <= 0 && !finished.current) {
         finished.current = true;
         clearInterval(id);
+        if (idleTimer.current) clearTimeout(idleTimer.current);
         const { score, accuracy } = wordBurstScore(state.current);
         onFinish(buildResult({
           drillId: "word-burst", mode, levelStart: level, levelEnd: level, score, accuracy, medianRtMs: null,
@@ -74,21 +72,35 @@ function WordBurstRun({ mode, level, onFinish, letter, words, seconds }: DrillPr
         }));
       }
     }, 100);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      if (idleTimer.current) clearTimeout(idleTimer.current);
+    };
   }, [seconds, mode, level, onFinish, startedAtMs]);
 
   function submit(raw: string) {
     if (finished.current) return;
-    const { state: next, outcome } = submitWord(state.current, raw, (w) => words.has(w));
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    const { state: next, outcome, shown } = submitWord(state.current, raw, (w) => words.set.has(w), (w) => words.forms.get(w) ?? w);
     setInput("");
     if (outcome === null) return;
     state.current = next;
     trials.current.push({
       index: trials.current.length, level, correct: outcome === "accepted", rtMs: null,
-      data: { word: raw.trim(), outcome, letter }, at: Date.now() - startedAtMs,
+      data: { word: raw.trim(), counted: shown, outcome, letter }, at: Date.now() - startedAtMs,
     });
     setAccepted(next.accepted);
-    setLast(`${raw.trim()}: ${OUTCOME_TEXT[outcome]}`);
+    // No right/wrong message during the test. The one exception: a word (or a form of it) used twice.
+    setLast(outcome === "duplicate" ? `${shown} — already used` : "");
+  }
+
+  function onType(v: string) {
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    if (v.endsWith(" ")) return submit(v);
+    setInput(v);
+    const decision = autoSubmitDecision(v, words.sorted);
+    if (decision === "now") submit(v);
+    else if (decision === "wait") idleTimer.current = setTimeout(() => submit(v), AUTO_SUBMIT_IDLE_MS);
   }
 
   function onSubmit(e: FormEvent) {
@@ -110,11 +122,7 @@ function WordBurstRun({ mode, level, onFinish, letter, words, seconds }: DrillPr
           spellCheck={false}
           aria-label="Word"
           value={input}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v.endsWith(" ")) submit(v);
-            else setInput(v);
-          }}
+          onChange={(e) => onType(e.target.value)}
           className="w-full rounded border border-gray-400 px-3 py-2 text-2xl"
         />
       </form>

@@ -43,3 +43,54 @@ test("training never uses the baseline letter", () => {
   const rng = createRng(11);
   for (let i = 0; i < 500; i++) expect(pickLetter(rng, 1)).not.toBe(BASELINE_LETTER);
 });
+
+// ---- v1.1: word forms (AGID) and auto-submit ----
+import { autoSubmitDecision, parseForms } from "./word-burst";
+
+const forms = parseForms("poops poop\npooped poop\npooping poop\ncars car\n");
+const baseOf = (w: string) => forms.get(w) ?? w;
+const isP = (w: string) => ["poop", "poops", "pooped", "pooping", "pop"].includes(w);
+
+test("parseForms reads 'inflected base' lines", () => {
+  expect(forms.get("pooped")).toBe("poop");
+  expect(forms.get("poop")).toBeUndefined();
+});
+
+test("poop, then poops or pooped, counts once and is shown as poop", () => {
+  let s = createWordBurst("p");
+  const first = submitWord(s, "poop", isP, baseOf);
+  s = first.state;
+  expect(first).toMatchObject({ outcome: "accepted", shown: "poop" });
+  const second = submitWord(s, "Poops", isP, baseOf);
+  expect(second).toMatchObject({ outcome: "duplicate", shown: "poop" });
+  const third = submitWord(second.state, "pooped", isP, baseOf);
+  expect(third).toMatchObject({ outcome: "duplicate", shown: "poop" });
+  expect(third.state.accepted).toEqual(["poop"]);
+});
+
+test("an inflected form typed first is stored as its base form", () => {
+  const r = submitWord(createWordBurst("p"), "pooping", isP, baseOf);
+  expect(r).toMatchObject({ outcome: "accepted", shown: "poop" });
+  expect(submitWord(r.state, "poop", isP, baseOf).outcome).toBe("duplicate");
+});
+
+test("a word with no listed base form stays itself (e.g. went is not merged into go)", () => {
+  const isW = (w: string) => w === "went";
+  expect(submitWord(createWordBurst("w"), "went", isW, baseOf)).toMatchObject({ outcome: "accepted", shown: "went" });
+});
+
+const sorted = ["car", "care", "cared", "carpet", "zebra", "zebras"].sort();
+test("autoSubmitDecision: now when no longer word starts with the input", () => {
+  expect(autoSubmitDecision("carpet", sorted)).toBe("now");
+  expect(autoSubmitDecision("zebras", sorted)).toBe("now");
+});
+test("autoSubmitDecision: wait when the input is a word but a longer word starts with it", () => {
+  expect(autoSubmitDecision("car", sorted)).toBe("wait");
+  expect(autoSubmitDecision("zebra", sorted)).toBe("wait");
+});
+test("autoSubmitDecision: no when the input is not a word", () => {
+  expect(autoSubmitDecision("xq", sorted)).toBe("no");
+  expect(autoSubmitDecision("carp", sorted)).toBe("no");
+  expect(autoSubmitDecision("", sorted)).toBe("no");
+  expect(autoSubmitDecision(" CARPET ", sorted)).toBe("now");
+});

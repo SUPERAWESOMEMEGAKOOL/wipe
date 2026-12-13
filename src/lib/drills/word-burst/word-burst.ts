@@ -30,31 +30,80 @@ export function createWordBurst(letter: string): WordBurstState {
   return { letter: letter.toLowerCase(), accepted: [], submissions: 0 };
 }
 
-/** Checks one typed word. Empty input is ignored; every other submission counts toward accuracy. */
+/**
+ * Checks one typed word. Empty input is ignored; every other submission counts toward accuracy.
+ * baseOf maps an inflected form to its base form (poops → poop), so all forms of a word count once.
+ * `shown` is the base form, for "poop — already used".
+ */
 export function submitWord(
   s: WordBurstState,
   raw: string,
   isWord: (w: string) => boolean,
-): { state: WordBurstState; outcome: SubmitOutcome | null } {
+  baseOf: (w: string) => string = (w) => w,
+): { state: WordBurstState; outcome: SubmitOutcome | null; shown: string } {
   const w = normaliseWord(raw);
-  if (w === "") return { state: s, outcome: null };
+  if (w === "") return { state: s, outcome: null, shown: "" };
   const counted = { ...s, submissions: s.submissions + 1 };
+  const base = isWord(w) ? baseOf(w) : w;
   let outcome: SubmitOutcome;
   if (w.length < MIN_WORD_LENGTH) outcome = "too-short";
   else if (w[0] !== s.letter) outcome = "wrong-letter";
-  else if (s.accepted.includes(w)) outcome = "duplicate";
+  else if (s.accepted.includes(w) || s.accepted.includes(base)) outcome = "duplicate";
   else if (!isWord(w)) outcome = "not-a-word";
-  else return { state: { ...counted, accepted: [...s.accepted, w] }, outcome: "accepted" };
-  return { state: counted, outcome };
+  else return { state: { ...counted, accepted: [...counted.accepted, base] }, outcome: "accepted", shown: base };
+  return { state: counted, outcome, shown: outcome === "duplicate" ? base : w };
+}
+
+/** Reads a <letter>.forms.txt file: one "inflected base" pair per line. */
+export function parseForms(text: string): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const line of text.split("\n")) {
+    const [form, base] = line.trim().split(" ");
+    if (form && base) map.set(form, base);
+  }
+  return map;
+}
+
+/** First index in a sorted list whose word is >= w. */
+function lowerBound(sorted: string[], w: string): number {
+  let lo = 0, hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid] < w) lo = mid + 1; else hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * When to submit without Enter: "now" if the input is a word and no longer word starts with it,
+ * "wait" if it is a word but the user may still be typing a longer one (car → carpet), "no" otherwise.
+ */
+export function autoSubmitDecision(input: string, sortedWords: string[]): "now" | "wait" | "no" {
+  const w = normaliseWord(input);
+  if (w.length < MIN_WORD_LENGTH) return "no";
+  const i = lowerBound(sortedWords, w);
+  if (sortedWords[i] !== w) return "no";
+  const next = sortedWords[i + 1];
+  return next !== undefined && next.startsWith(w) ? "wait" : "now";
 }
 
 export function wordBurstScore(s: WordBurstState): { score: number; accuracy: number | null } {
   return { score: s.accepted.length, accuracy: s.submissions === 0 ? null : s.accepted.length / s.submissions };
 }
 
-/** Loads the word list for one letter (browser only). */
-export async function loadWordSet(letter: string): Promise<Set<string>> {
-  const res = await fetch(`/words/${letter.toLowerCase()}.txt`);
-  if (!res.ok) throw new Error(`Could not load the word list for "${letter}"`);
-  return new Set((await res.text()).split("\n").filter(Boolean));
+export interface WordData {
+  /** Sorted, lower-case words for one letter. */
+  sorted: string[];
+  set: Set<string>;
+  /** Inflected form → base form (AGID). */
+  forms: Map<string, string>;
+}
+
+/** Loads the word list and the word-form list for one letter (browser only). */
+export async function loadWordData(letter: string): Promise<WordData> {
+  const l = letter.toLowerCase();
+  const [words, forms] = await Promise.all([fetch(`/words/${l}.txt`), fetch(`/words/${l}.forms.txt`)]);
+  if (!words.ok) throw new Error(`Could not load the word list for "${letter}"`);
+  const sorted = (await words.text()).split("\n").filter(Boolean).sort();
+  return { sorted, set: new Set(sorted), forms: forms.ok ? parseForms(await forms.text()) : new Map() };
 }
