@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getLevelParams } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
-import { generateProblem, isAnswerComplete, type Problem, type SprintParams } from "@/lib/drills/sprint/sprint";
+import { generateProblem, isAnswerComplete, isWrongEntry, sprintAccuracy, type Problem, type SprintParams } from "@/lib/drills/sprint/sprint";
 import { createRng } from "@/lib/random";
 import type { DrillProps, TrialRecord } from "@/lib/drills/types";
 import { DrillFrame } from "@/components/drill/DrillFrame";
@@ -32,6 +32,8 @@ function SprintRun({ mode, level, onFinish }: DrillProps) {
   const problemShownAt = useRef(0);
   const trials = useRef<TrialRecord[]>([]);
   const finished = useRef(false);
+  /** True while the input is a wrong full-length answer, so each wrong answer is counted once. */
+  const showingWrong = useRef(false);
   const [problem, setProblem] = useState<Problem>(() => generateProblem(rng, params));
   const [score, setScore] = useState(0);
   const [input, setInput] = useState("");
@@ -44,9 +46,10 @@ function SprintRun({ mode, level, onFinish }: DrillProps) {
       if (remaining <= 0 && !finished.current) {
         finished.current = true;
         clearInterval(id);
+        const correct = trials.current.filter((t) => t.correct).length;
         onFinish(buildResult({
           drillId: "sprint", mode, levelStart: lvl, levelEnd: lvl,
-          score: trials.current.length, accuracy: null, medianRtMs: null, endedEarly: false,
+          score: correct, accuracy: sprintAccuracy(correct, trials.current.length - correct), medianRtMs: null, endedEarly: false,
           trials: trials.current, startedAtMs: startedAtMs, endedAtMs: Date.now(),
         }));
       }
@@ -63,10 +66,21 @@ function SprintRun({ mode, level, onFinish }: DrillProps) {
         data: { text: problem.text, answer: problem.answer }, at: now - startedAtMs,
       });
       problemShownAt.current = now;
-      setScore(trials.current.length);
+      showingWrong.current = false;
+      setScore(trials.current.filter((t) => t.correct).length);
       setProblem(generateProblem(rng, params));
       setInput("");
     } else {
+      // A wrong answer is not announced (no feedback), but it counts against accuracy.
+      const wrong = isWrongEntry(value, problem.answer);
+      if (wrong && !showingWrong.current) {
+        const now = Date.now();
+        trials.current.push({
+          index: trials.current.length, level: lvl, correct: false, rtMs: now - (problemShownAt.current || startedAtMs),
+          data: { text: problem.text, answer: problem.answer, typed: value.trim() }, at: now - startedAtMs,
+        });
+      }
+      showingWrong.current = wrong;
       setInput(value);
     }
   }

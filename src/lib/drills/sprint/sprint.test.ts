@@ -51,3 +51,20 @@ test("partial input does not advance, full answer does", () => {
   expect(isAnswerComplete(" 12 ", 12)).toBe(true);
   expect(isAnswerComplete("012", 12)).toBe(false);
 });
+
+import { isWrongEntry, sprintAccuracy } from "./sprint";
+
+test("a wrong entry is a full-length answer that does not match", () => {
+  expect(isWrongEntry("4", 42)).toBe(false); // still typing
+  expect(isWrongEntry("45", 42)).toBe(true);
+  expect(isWrongEntry("421", 42)).toBe(true);
+  expect(isWrongEntry("42", 42)).toBe(false);
+  expect(isWrongEntry(" ", 42)).toBe(false);
+  expect(isWrongEntry("9", 7)).toBe(true);
+});
+
+test("sprint accuracy is correct answers out of correct + wrong entries", () => {
+  expect(sprintAccuracy(6, 4)).toBe(0.6);
+  expect(sprintAccuracy(10, 0)).toBe(1);
+  expect(sprintAccuracy(0, 0)).toBeNull();
+});

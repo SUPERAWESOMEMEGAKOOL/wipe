@@ -53,3 +53,11 @@ test("every Snap level uses 5 tries, like Human Benchmark", async () => {
   const { DRILLS } = await import("@/lib/drills/registry");
   for (const l of DRILLS.snap.table.levels) expect(l.trials).toBe(5);
 });
+
+import { snapAccuracy } from "./snap";
+
+test("accuracy is valid tries out of all tries (false starts and anticipations are misses)", () => {
+  expect(snapAccuracy([rt(250), rt(260), fs, rt(50)])).toBe(0.5);
+  expect(snapAccuracy(Array(5).fill(rt(250)))).toBe(1);
+  expect(snapAccuracy([])).toBeNull();
+});

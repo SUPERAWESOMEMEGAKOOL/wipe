@@ -49,3 +49,9 @@ export function snapRunOutcome(trials: SnapTrial[], target: number, mode: DrillM
   const minimum = mode === "baseline" || mode === "standard" ? Math.min(MIN_VALID_FOR_TEST, target) : 1;
   return valid >= minimum ? "finish" : "restart";
 }
+
+/** Valid tries out of all tries: false starts and anticipations count as misses. Null when there are no tries. */
+export function snapAccuracy(trials: SnapTrial[]): number | null {
+  if (trials.length === 0) return null;
+  return trials.filter(isValidTrial).length / trials.length;
+}

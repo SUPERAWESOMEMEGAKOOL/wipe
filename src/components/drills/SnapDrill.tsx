@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { getLevelParams } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
-import { isValidTrial, randomForeperiod, scoreSnap, snapRunOutcome, type SnapTrial } from "@/lib/drills/snap/snap";
+import { isValidTrial, randomForeperiod, scoreSnap, snapAccuracy, snapRunOutcome, type SnapTrial } from "@/lib/drills/snap/snap";
 import { createRng } from "@/lib/random";
 import type { DrillProps, TrialRecord } from "@/lib/drills/types";
 import { DrillFrame } from "@/components/drill/DrillFrame";
@@ -85,7 +85,7 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
     }));
     onFinish(buildResult({
       drillId: "snap", mode, levelStart: lvl, levelEnd: lvl,
-      score: s.medianRtMs ?? 0, accuracy: null, medianRtMs: s.medianRtMs, endedEarly: false,
+      score: s.medianRtMs ?? 0, accuracy: snapAccuracy(trials.current), medianRtMs: s.medianRtMs, endedEarly: false,
       trials: records, startedAtMs, endedAtMs: Date.now(),
     }));
   }

@@ -39,3 +39,14 @@ export function generateProblem(rng: Rng, p: SprintParams): Problem {
 export function isAnswerComplete(input: string, answer: number): boolean {
   return input.trim() === String(answer);
 }
+
+/** True when the input is as long as the answer (or longer) but is not the answer: a wrong answer. */
+export function isWrongEntry(input: string, answer: number): boolean {
+  const v = input.trim();
+  return v !== "" && v.length >= String(answer).length && v !== String(answer);
+}
+
+/** Correct answers out of correct answers + wrong entries. Null when nothing was answered. */
+export function sprintAccuracy(correct: number, wrong: number): number | null {
+  return correct + wrong === 0 ? null : correct / (correct + wrong);
+}
