@@ -19,7 +19,7 @@ const GAP_MS = 250;
 export function ChainDrill(props: DrillProps) {
   return (
     <DrillFrame drillId="chain" mode={props.mode} level={props.level}
-      instructions="Tiles light up one after another. When they stop, tap the same tiles in the same order. The sequence gets longer when you get it right.">
+      instructions={props.mode === "baseline" || props.mode === "standard" ? "Tiles light up one after another. When they stop, tap the same tiles in the same order. Each time you get it right, the sequence gets one longer. The test ends at your first mistake." : "Tiles light up one after another. When they stop, tap the same tiles in the same order."}>
       <ChainRun {...props} />
     </DrillFrame>
   );
@@ -81,7 +81,8 @@ function ChainRun({ mode, level, onFinish }: DrillProps) {
       index: trials.current.length, level: isSpanTest ? startLevel : stair.current.level, correct,
       rtMs: now - shownAt.current, data: { length: sequence.length, sequence, taps: tapped }, at: now - startedAtMs,
     });
-    setFeedback(correct ? "Correct" : "Not quite");
+    // No right/wrong message: the next sequence (or the end) is the only signal.
+    setFeedback("…");
 
     let done = false;
     let endedEarly = false;
@@ -120,7 +121,7 @@ function ChainRun({ mode, level, onFinish }: DrillProps) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-gray-600">
-        Length {sequence.length} · {showing ? "Watch…" : feedback || `Your turn (${taps.length}/${sequence.length})`}
+        Length {sequence.length} · {showing ? "Watch…" : feedback ? "" : `Your turn (${taps.length}/${sequence.length})`}
       </p>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
         {Array.from({ length: size * size }, (_, i) => (

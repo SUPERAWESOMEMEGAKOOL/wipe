@@ -16,7 +16,7 @@ export function checkResponse(sequence: number[], taps: number[]): "correct" | "
   return taps.length >= sequence.length ? "correct" : "incomplete";
 }
 
-/** Baseline span test: grows by 1 after a success; ends after 2 misses at the same length. */
+/** Span test (like Human Benchmark): grows by 1 after a success; ends at the first mistake. */
 export interface SpanTest {
   length: number;
   missesAtLength: number;
@@ -31,6 +31,5 @@ export function createSpanTest(): SpanTest {
 export function recordSpanAttempt(s: SpanTest, correct: boolean): SpanTest {
   if (s.done) return s;
   if (correct) return { length: s.length + 1, missesAtLength: 0, longestCorrect: s.length, done: false };
-  const misses = s.missesAtLength + 1;
-  return { ...s, missesAtLength: misses, done: misses >= 2 };
+  return { ...s, missesAtLength: s.missesAtLength + 1, done: true };
 }

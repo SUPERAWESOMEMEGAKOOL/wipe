@@ -21,19 +21,13 @@ test("checkResponse", () => {
   expect(checkResponse([1, 2, 3], [1, 2, 3])).toBe("correct");
 });
 
-test("span test ends after 2 misses at the same length", () => {
+test("span test ends at the first mistake", () => {
   let s = createSpanTest();
   for (let i = 0; i < 4; i++) s = recordSpanAttempt(s, true);
-  s = recordSpanAttempt(s, false);
-  expect(s.done).toBe(false);
   s = recordSpanAttempt(s, false);
   expect(s).toMatchObject({ done: true, longestCorrect: 4 });
 });
 
-test("a miss followed by a success continues", () => {
-  let s = createSpanTest();
-  s = recordSpanAttempt(s, true);
-  s = recordSpanAttempt(s, false);
-  s = recordSpanAttempt(s, true);
-  expect(s).toMatchObject({ length: 3, missesAtLength: 0, longestCorrect: 2, done: false });
+test("a first-try mistake gives a span of 0", () => {
+  expect(recordSpanAttempt(createSpanTest(), false)).toMatchObject({ done: true, longestCorrect: 0 });
 });
