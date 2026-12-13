@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DRILL_ORDER } from "@/lib/drills/registry";
-import type { DrillId, DrillResult } from "@/lib/drills/types";
+import type { DrillId, DrillMode, DrillResult } from "@/lib/drills/types";
 import type { SkillState } from "@/lib/engine/skill-state";
 import type { PlannedDrill } from "@/lib/engine/planner";
+import type { LevelHistory } from "@/lib/engine/level-history";
 import { drillResultToRow, isUniqueViolation, rowToDrillResult, rowToSkillState, rowToTestResult, skillStateToRow } from "./mappers";
 import type { DrillRunRow, Profile, SaveOutcome, SessionLength, SkillStateRow, TestResult, TestResultRow } from "./types";
 
@@ -87,6 +88,38 @@ export async function getDrillRuns(sb: SupabaseClient, drillId: DrillId, limit =
     .limit(limit);
   if (error) fail("load your history", error);
   return (data as DrillRunRow[]).map(rowToDrillResult).reverse();
+}
+
+/**
+ * Earlier runs of a drill in one mode (and, for training, at one level), counted in the database so
+ * PBs and level-up offers see the whole history. excludeRunId leaves out the run being saved, so a
+ * retry after a partial save does not compare the run with itself.
+ */
+export async function getLevelHistory(
+  sb: SupabaseClient,
+  q: { drillId: DrillId; mode: DrillMode; level: number | null; higherIsBetter: boolean; excludeRunId: string },
+): Promise<LevelHistory> {
+  const runs = () => {
+    let query = sb.from("drill_runs").select("score, started_at", { count: "exact" })
+      .eq("drill_id", q.drillId).eq("mode", q.mode).neq("id", q.excludeRunId);
+    if (q.level !== null) query = query.eq("level_start", q.level);
+    return query;
+  };
+  const latest = await runs().order("started_at", { ascending: false }).limit(1);
+  if (latest.error) fail("load your history", latest.error);
+  const count = latest.count ?? 0;
+  const lastRow = latest.data?.[0] as { score: number | string; started_at: string } | undefined;
+  if (count === 0 || !lastRow) return { count: 0, last: null, bestBeforeLast: null };
+
+  let bestBeforeLast: number | null = null;
+  if (count > 1) {
+    const best = await runs().lt("started_at", lastRow.started_at)
+      .order("score", { ascending: !q.higherIsBetter }).limit(1);
+    if (best.error) fail("load your history", best.error);
+    const row = best.data?.[0] as { score: number | string } | undefined;
+    bestBeforeLast = row ? Number(row.score) : null;
+  }
+  return { count, last: Number(lastRow.score), bestBeforeLast };
 }
 
 export async function getSkillStates(sb: SupabaseClient): Promise<Record<DrillId, SkillState | null>> {

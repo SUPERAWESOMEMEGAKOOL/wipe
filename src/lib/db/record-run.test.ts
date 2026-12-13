@@ -1,7 +1,21 @@
-import { expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DrillResult } from "@/lib/drills/types";
 import { recordRun } from "./record-run";
+import { getLevelHistory } from "./queries";
+import type { LevelHistory } from "@/lib/engine/level-history";
+
+// Earlier runs come from the database (getLevelHistory), not from the last 50 runs the page loaded.
+vi.mock("./queries", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./queries")>()),
+  getLevelHistory: vi.fn(),
+}));
+const levelHistory = vi.mocked(getLevelHistory);
+const NONE: LevelHistory = { count: 0, last: null, bestBeforeLast: null };
+beforeEach(() => {
+  levelHistory.mockReset();
+  levelHistory.mockResolvedValue(NONE);
+});
 
 type DbError = { code?: string; message: string } | null;
 
@@ -62,7 +76,6 @@ test("retrying after the run saved but the level did not, does not save the run 
   expect(again.upserted).toHaveLength(1);
 });
 
-import { vi } from "vitest";
 import { newRunId } from "./record-run";
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -80,4 +93,29 @@ test("run ids are UUID v4, also where crypto.randomUUID is missing (plain http)"
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test("PB and level-up use the whole history from the database, not the runs the page loaded", async () => {
+  // 200 earlier runs at this level: the best (25) was long ago, the last run (21) matched the best before it.
+  levelHistory.mockResolvedValue({ count: 200, last: 21, bestBeforeLast: 25 });
+  const recent = Array.from({ length: 50 }, () => ({ ...result, score: 5 }));
+  const recorded = await recordRun(fakeDb().sb, result, null, null, recent, 20, RUN_ID);
+  expect(recorded.summary).toMatchObject({ pb: 25, isNewPb: false, pbDelta: -4 });
+  expect(recorded.offerLevelUp).toBe(false); // the last run (21) did not match the best before it (25)
+  expect(levelHistory).toHaveBeenCalledWith(expect.anything(), { drillId: "sprint", mode: "training", level: 3, higherIsBetter: true, excludeRunId: RUN_ID });
+});
+
+test("two PBs in a row across a long history still offers a level up", async () => {
+  levelHistory.mockResolvedValue({ count: 120, last: 25, bestBeforeLast: 24 });
+  const recorded = await recordRun(fakeDb().sb, { ...result, score: 26 }, null, null, [], 20, RUN_ID);
+  expect(recorded.offerLevelUp).toBe(true);
+  expect(recorded.summary).toMatchObject({ pb: 25, isNewPb: true });
+});
+
+test("standard tests compare with Day One and every earlier standard test, whatever the level", async () => {
+  levelHistory.mockResolvedValue({ count: 3, last: 31, bestBeforeLast: 40 });
+  const standard = { ...result, mode: "standard" as const, levelStart: 5, levelEnd: 5, atStandardSettings: true, score: 35 };
+  const recorded = await recordRun(fakeDb().sb, standard, null, null, [], 20, RUN_ID);
+  expect(recorded.summary).toMatchObject({ pb: 40, isNewPb: false, vsDayOne: 0.75 });
+  expect(levelHistory).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ mode: "standard", level: null }));
 });

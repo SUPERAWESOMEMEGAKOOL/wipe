@@ -4,7 +4,8 @@ import type { DrillResult } from "@/lib/drills/types";
 import { afterRun } from "@/lib/engine/after-run";
 import { resultsSummary, type ResultsSummary } from "@/lib/engine/progress";
 import type { SkillState } from "@/lib/engine/skill-state";
-import { saveDrillRun, upsertSkillState } from "./queries";
+import { levelScoresFor } from "@/lib/engine/level-history";
+import { getLevelHistory, saveDrillRun, upsertSkillState } from "./queries";
 
 export interface RecordedRun {
   state: SkillState;
@@ -27,21 +28,28 @@ export async function recordRun(
   dayOne: number | null,
   runId: string,
 ): Promise<RecordedRun> {
-  const same = (r: DrillResult) => r.mode === result.mode && (result.mode === "standard" || r.levelStart === result.levelStart);
-  const previous = pastRuns.filter(same).map((r) => r.score);
-  const { state, offerLevelUp } = afterRun(prev, result, result.mode === "training" ? previous : []);
+  const higherIsBetter = DRILLS[result.drillId].higherIsBetter;
+  // PB and level-up look at every earlier run (training: at this level; standard: all standard tests).
+  const earlier = levelScoresFor(await getLevelHistory(sb, {
+    drillId: result.drillId, mode: result.mode, level: result.mode === "standard" ? null : result.levelStart,
+    higherIsBetter, excludeRunId: runId,
+  }));
+  const { state, offerLevelUp } = afterRun(prev, result, result.mode === "training" ? earlier : []);
 
   await saveDrillRun(sb, result, sessionId, runId);
   await upsertSkillState(sb, state);
 
   const summary = resultsSummary({
     score: result.score,
-    previousScoresAtLevel: result.mode === "standard" && dayOne !== null ? [dayOne, ...previous] : previous,
+    previousScoresAtLevel: result.mode === "standard" && dayOne !== null ? [dayOne, ...earlier] : earlier,
     dayOne,
-    higherIsBetter: DRILLS[result.drillId].higherIsBetter,
+    higherIsBetter,
     comparableToDayOne: result.mode === "standard",
   });
-  return { state, offerLevelUp, summary, history: [...previous, result.score].slice(-20) };
+  // The sparkline only shows recent runs, so the runs the page loaded are enough.
+  const same = (r: DrillResult) => r.mode === result.mode && (result.mode === "standard" || r.levelStart === result.levelStart);
+  const recent = pastRuns.filter(same).map((r) => r.score);
+  return { state, offerLevelUp, summary, history: [...recent, result.score].slice(-20) };
 }
 
 /**
