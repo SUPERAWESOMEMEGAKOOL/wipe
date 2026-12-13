@@ -119,6 +119,8 @@ function WordBurstRun({ mode, level, onFinish, letter, words, seconds }: DrillPr
           autoFocus
           autoComplete="off"
           autoCapitalize="off"
+          // iOS Safari autocorrects by default and could swap a typed word for another one.
+          autoCorrect="off"
           spellCheck={false}
           aria-label="Word"
           value={input}
