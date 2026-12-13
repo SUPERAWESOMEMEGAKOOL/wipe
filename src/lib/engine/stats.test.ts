@@ -21,11 +21,13 @@ test("per drill: Day One, now, change, best, checkpoint, level and chart", () =>
     tr({ kind: "checkpoint", checkpointNumber: 1, drillId: "sprint", rawScore: 26, takenAt: "2026-01-29T10:00:00Z" }),
   ];
   const runs = per<DrillResult[]>([]);
-  runs.sprint = [run("sprint", 30, "2026-01-10T10:00:00Z", true), run("sprint", 99, "2026-01-11T10:00:00Z")];
+  runs.sprint = [run("sprint", 99, "2026-01-11T10:00:00Z")];
+  const standard = per<DrillResult[]>([]);
+  standard.sprint = [run("sprint", 30, "2026-01-10T10:00:00Z", true)];
   const states = per<SkillState | null>(null);
   states.sprint = { drillId: "sprint", currentLevel: 3, personalBest: { "3": 40, "2": 50 }, lastPlayedAt: null };
 
-  const s = buildStats(results, runs, states, now).drills.find((d) => d.drillId === "sprint");
+  const s = buildStats({ results, runs, standard, states, roundsThisWeek: 0 }, now).drills.find((d) => d.drillId === "sprint");
   expect(s).toEqual({
     drillId: "sprint",
     dayOne: { score: 20, takenAt: "2026-01-01T10:00:00Z" },
@@ -41,20 +43,31 @@ test("per drill: Day One, now, change, best, checkpoint, level and chart", () =>
 });
 
 test("a drill not retested yet has no change, and lower is better for Snap", () => {
-  const runs = per<DrillResult[]>([]);
-  runs.snap = [run("snap", 270, "2026-01-10T10:00:00Z", true)];
-  const st = buildStats([tr({ drillId: "snap", rawScore: 300 }), tr({ drillId: "chain", rawScore: 7 })], runs, per(null), now);
+  const standard = per<DrillResult[]>([]);
+  standard.snap = [run("snap", 270, "2026-01-10T10:00:00Z", true)];
+  const results = [tr({ drillId: "snap", rawScore: 300 }), tr({ drillId: "chain", rawScore: 7 })];
+  const st = buildStats({ results, runs: per([]), standard, states: per(null), roundsThisWeek: 0 }, now);
   expect(st.drills.find((d) => d.drillId === "chain")).toMatchObject({ change: null, now: null, chart: [7], level: null });
   expect(st.drills.find((d) => d.drillId === "snap")?.change?.value).toBeCloseTo(0.1);
   expect(st).toMatchObject({ retested: 1, improved: 1 });
 });
 
-test("today's rounds since local midnight, oldest first, and this week's count", () => {
+test("standard tests older than the recent runs still count (all of them are used)", () => {
+  // 60 standard tests: more than the 50 recent runs a page loads per drill.
+  const standard = per<DrillResult[]>([]);
+  standard.sprint = Array.from({ length: 60 }, (_, i) => run("sprint", i === 0 ? 90 : 30, new Date(Date.UTC(2025, 0, 1) + i * 86_400_000).toISOString(), true));
+  const s = buildStats({ results: [tr({ drillId: "sprint", rawScore: 20 })], runs: per([]), standard, states: per(null), roundsThisWeek: 0 }, now)
+    .drills.find((d) => d.drillId === "sprint");
+  expect(s).toMatchObject({ bestStandard: 90, standardCount: 60, now: 30 });
+  expect(s?.chart).toHaveLength(61);
+});
+
+test("today's rounds since local midnight, oldest first; this week's count is passed through", () => {
   const runs = per<DrillResult[]>([]);
   const at = (day: number, hour: number) => new Date(2026, 0, day, hour).toISOString();
   runs.chain = [run("chain", 6, at(20, 9)), run("chain", 5, at(19, 23))];
   runs.sprint = [run("sprint", 30, at(20, 8), true), run("sprint", 1, at(10, 8))];
-  const st = buildStats([], runs, per(null), now);
+  const st = buildStats({ results: [], runs, standard: per([]), states: per(null), roundsThisWeek: 137 }, now);
   expect(st.today.map((r) => [r.drillId, r.score, r.mode])).toEqual([["sprint", 30, "standard"], ["chain", 6, "training"]]);
-  expect(st.roundsThisWeek).toBe(3);
+  expect(st.roundsThisWeek).toBe(137);
 });

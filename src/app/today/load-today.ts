@@ -20,7 +20,7 @@ export async function loadToday() {
   const sb = createClient();
   const now = new Date();
   // Everything in parallel: each request is a round trip to the database.
-  const [profile, { results, runs }, open, loadedStates] = await Promise.all([
+  const [profile, { results, runs, standard }, open, loadedStates] = await Promise.all([
     getProfile(sb), loadHistory(sb), getOpenSession(sb, startOfDay(now)), getSkillStates(sb),
   ]);
   const dayOne = dayOneScores(results);
@@ -43,9 +43,9 @@ export async function loadToday() {
     now,
     length: profile.settings.sessionLength,
     lastPlayed: per((d) => (states[d]?.lastPlayedAt ? new Date(states[d].lastPlayedAt) : null)),
-    gains: per((d) => (dayOne[d] === null ? null : progressIndex(dayOne[d], standardScores(d, results, runs[d]), DRILLS[d].higherIsBetter))),
+    gains: per((d) => (dayOne[d] === null ? null : progressIndex(dayOne[d], standardScores(d, results, standard[d]), DRILLS[d].higherIsBetter))),
   });
   // One weekly standard test per session keeps the weakest-skill extras fed (Day One itself is only shown at checkpoints).
-  const plan = withStandardTest(drills, per((d) => lastStandardAt(d, results, runs[d])), now);
+  const plan = withStandardTest(drills, per((d) => lastStandardAt(d, results, standard[d])), now);
   return { profile, states, results, runs, dayOne, plan, resume };
 }

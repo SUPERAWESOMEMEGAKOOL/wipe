@@ -42,7 +42,7 @@ export function WeeklyRecap({ results }: { results: TestResult[] }) {
     enabled: profile.data!.settings.weeklyRecap,
     checkpointDue: status.checkpointDue,
     lastCheckpointAt,
-  }) ? buildStats(history.data!.results, history.data!.runs, history.data!.states, now) : null;
+  }) ? buildStats(history.data!, now) : null;
   const open = Boolean(recap) && !closed;
 
   useEffect(() => {

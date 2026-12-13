@@ -43,7 +43,10 @@ export function dayOneScores(results: TestResult[]): Record<DrillId, number | nu
   ) as Record<DrillId, number | null>;
 }
 
-/** Scores at standard settings (standard-test runs + checkpoints), oldest first. Used for the planner and the profile. */
+/**
+ * Scores at standard settings (standard-test runs + checkpoints), oldest first. Used for the planner and Stats.
+ * Pass every standard run (History.standard), not just recent runs, or older ones are missed.
+ */
 export function standardScores(drillId: DrillId, results: TestResult[], runs: DrillResult[]): number[] {
   const fromCheckpoints = results
     .filter((r) => r.kind === "checkpoint" && r.drillId === drillId)

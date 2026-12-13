@@ -124,11 +124,44 @@ export async function recordDrillRun(
   return data === "already-saved" ? "already-saved" : "saved";
 }
 
+const RUN_COLUMNS = "session_id, drill_id, mode, level_start, level_end, score, accuracy, median_rt_ms, at_standard_settings, ended_early, started_at, duration_ms";
+/** Supabase returns at most 1000 rows per request by default, so long lists are read in pages. */
+const PAGE_SIZE = 1000;
+
+/**
+ * Every run at standard settings, per drill, oldest first: all of them, not just recent ones, so
+ * "now", "best standard test" and the planner stay right however much someone has played.
+ * There are few of these (about one per drill a week), so this stays small.
+ */
+export async function getStandardRuns(sb: SupabaseClient): Promise<Record<DrillId, DrillResult[]>> {
+  const out = Object.fromEntries(DRILL_ORDER.map((d) => [d, [] as DrillResult[]])) as Record<DrillId, DrillResult[]>;
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await sb
+      .from("drill_runs")
+      .select(RUN_COLUMNS)
+      .eq("at_standard_settings", true)
+      .order("started_at")
+      .order("id") // a fixed order, so no run is skipped or repeated between pages
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) fail("load your standard tests", error);
+    const rows = data as Omit<DrillRunRow, "trials">[];
+    for (const row of rows) out[row.drill_id]?.push(rowToDrillResult({ ...row, trials: [] }));
+    if (rows.length < PAGE_SIZE) return out;
+  }
+}
+
+/** How many runs (of any drill and mode) started at or after `since`, counted in the database. */
+export async function countRunsSince(sb: SupabaseClient, since: Date): Promise<number> {
+  const { count, error } = await sb.from("drill_runs").select("id", { count: "exact", head: true }).gte("started_at", since.toISOString());
+  if (error) fail("count your rounds", error);
+  return count ?? 0;
+}
+
 /** Most recent runs of one drill, oldest first. */
 export async function getDrillRuns(sb: SupabaseClient, drillId: DrillId, limit = 50): Promise<DrillResult[]> {
   const { data, error } = await sb
     .from("drill_runs")
-    .select("session_id, drill_id, mode, level_start, level_end, score, accuracy, median_rt_ms, at_standard_settings, ended_early, started_at, duration_ms")
+    .select(RUN_COLUMNS)
     .eq("drill_id", drillId)
     .order("started_at", { ascending: false })
     .limit(limit);

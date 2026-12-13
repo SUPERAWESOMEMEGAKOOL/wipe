@@ -25,7 +25,7 @@ export default function StatsPage() {
   if (!batteryStatus(data.results, now).baselineComplete) {
     return <Page title="Stats"><p>Finish your baseline test to see your stats.</p><LinkButton href="/baseline">Go to baseline</LinkButton></Page>;
   }
-  const stats = buildStats(data.results, data.runs, data.states, now);
+  const stats = buildStats(data, now);
 
   return (
     <Page title="Stats">

@@ -46,16 +46,22 @@ export interface Stats {
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-export function buildStats(
-  results: TestResult[],
-  runs: Record<DrillId, DrillResult[]>,
-  states: Record<DrillId, SkillState | null>,
-  now: Date,
-): Stats {
+export interface StatsInput {
+  results: TestResult[];
+  /** Recent runs of each drill (for today's rounds). */
+  runs: Record<DrillId, DrillResult[]>;
+  /** Every standard-settings run of each drill, not just recent ones. */
+  standard: Record<DrillId, DrillResult[]>;
+  states: Record<DrillId, SkillState | null>;
+  /** Counted in the database, so it is right however many rounds were played. */
+  roundsThisWeek: number;
+}
+
+export function buildStats({ results, runs, standard, states, roundsThisWeek }: StatsInput, now: Date): Stats {
   const drills = DRILL_ORDER.map((d): DrillStats => {
     const higher = DRILLS[d].higherIsBetter;
     const base = results.find((r) => r.kind === "baseline" && r.drillId === d) ?? null;
-    const scores = standardScores(d, results, runs[d]);
+    const scores = standardScores(d, results, standard[d]);
     const m = median(scores.slice(-5));
     const checkpoints = results.filter((r) => r.kind === "checkpoint" && r.drillId === d);
     const cp = checkpoints.at(-1) ?? null;
@@ -76,7 +82,6 @@ export function buildStats(
 
   const all = DRILL_ORDER.flatMap((d) => runs[d]);
   const dayStart = startOfDay(now).getTime();
-  const weekStart = now.getTime() - 7 * 86_400_000;
   const today = all
     .filter((r) => new Date(r.startedAt).getTime() >= dayStart)
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
@@ -85,7 +90,7 @@ export function buildStats(
   return {
     drills,
     today,
-    roundsThisWeek: all.filter((r) => new Date(r.startedAt).getTime() >= weekStart).length,
+    roundsThisWeek,
     retested: retested.length,
     improved: retested.filter((s) => (s.change as DayOneChange).value > 0).length,
   };
