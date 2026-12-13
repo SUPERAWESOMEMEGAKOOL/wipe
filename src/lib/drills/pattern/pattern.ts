@@ -75,11 +75,17 @@ export function itemImageUrls(item: number): string[] {
 /** An item as shown: which puzzle, and its options in display order. */
 export type Shown = { item: number; order: OptionId[] };
 
-/** A training item at this level that was not shown yet in this run (repeats only when the level runs out). */
+/**
+ * A training item at this level that was not shown yet in this run. Some levels have few items (level 5
+ * has 6), so a long run can run out: then the item shown longest ago comes back, never the one just shown.
+ * Only published MaRs-IB items are used, so the pool cannot be made bigger. `used` is in the order shown.
+ */
 export function nextTrainingItem(rng: Rng, level: number, used: number[]): Shown {
   const pool = trainingPool(level);
   const fresh = pool.filter((i) => !used.includes(i));
-  return { item: pick(rng, fresh.length ? fresh : pool), order: optionOrder(rng) };
+  const lastShown = (i: number) => used.lastIndexOf(i);
+  const item = fresh.length ? pick(rng, fresh) : pool.reduce((a, b) => (lastShown(b) < lastShown(a) ? b : a));
+  return { item, order: optionOrder(rng) };
 }
 
 /**

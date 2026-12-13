@@ -89,3 +89,19 @@ test("training: both possible next items are picked ahead, at the level each ans
     }
   }
 });
+
+import { nextTrainingItem } from "./pattern";
+
+test("training: new items first; once a level runs out, the item shown longest ago, never the one just shown", () => {
+  const pool = trainingPool(5);
+  expect(pool.length).toBeLessThan(12); // level 5 is small, so a 12-puzzle run can run out
+  const rng = createRng(11);
+  const used: number[] = [];
+  for (let i = 0; i < 3 * pool.length; i++) {
+    const { item } = nextTrainingItem(rng, 5, used);
+    if (i < pool.length) expect(used).not.toContain(item); // each item once before any repeat
+    else expect(item).toBe(used[used.length - pool.length]); // then the one shown longest ago
+    expect(item).not.toBe(used[used.length - 1]);
+    used.push(item);
+  }
+});
