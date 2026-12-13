@@ -68,12 +68,13 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne, st
     next();
   }
 
+  /** Saves the higher level; throws if it fails (the results screen shows the error and a retry). */
   async function levelUp() {
     if (!last) return;
     const s = { ...last.recorded.state, currentLevel: last.recorded.state.currentLevel + 1 };
     await upsertSkillState(createClient(), s);
+    // Later rounds of this drill in the session start from the new level.
     setStates((all) => ({ ...all, [s.drillId]: s }));
-    setLast({ ...last, recorded: { ...last.recorded, offerLevelUp: false } });
   }
 
   async function next() {

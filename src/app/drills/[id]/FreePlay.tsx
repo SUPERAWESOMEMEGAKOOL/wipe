@@ -60,10 +60,10 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
     return save(result, newRunId());
   }
 
+  /** Saves the higher level; throws if it fails (the results screen shows the error and a retry). */
   async function levelUp() {
     if (!last) return;
     await upsertSkillState(createClient(), { ...last.recorded.state, currentLevel: last.recorded.state.currentLevel + 1 });
-    setLast({ ...last, recorded: { ...last.recorded, offerLevelUp: false } });
   }
 
   if (saving) return <Page><p>Saving…</p></Page>;

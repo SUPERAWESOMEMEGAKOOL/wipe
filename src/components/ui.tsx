@@ -13,7 +13,7 @@ export function Page({ title, children }: { title?: string; children: ReactNode 
 }
 
 export function Button({ variant = "primary", className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" }) {
-  const look = variant === "primary" ? "bg-black text-white disabled:bg-gray-400" : "border border-gray-400";
+  const look = variant === "primary" ? "bg-black text-white disabled:bg-gray-400" : "border border-gray-400 disabled:opacity-50";
   return <button className={`rounded px-4 py-2 ${look} ${className}`} {...props} />;
 }
 
