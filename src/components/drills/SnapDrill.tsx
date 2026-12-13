@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { getLevelParams } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
 import { isValidTrial, randomForeperiod, scoreSnap, snapRunOutcome, type SnapTrial } from "@/lib/drills/snap/snap";
@@ -9,19 +9,35 @@ import type { DrillProps, TrialRecord } from "@/lib/drills/types";
 import { DrillFrame } from "@/components/drill/DrillFrame";
 
 type SnapParams = { minWaitMs: number; maxWaitMs: number; trials: number };
-type Phase = "waiting" | "go" | "feedback";
+/**
+ * ready   → "press to start"          (blue)
+ * waiting → random wait               (red)
+ * go      → react now                 (green)
+ * result  → shows the time, press to go on (blue)
+ * tooSoon → pressed during the wait, press to try again (blue)
+ * restart → too many early presses, press to start the run again (blue)
+ */
+type Phase = "ready" | "waiting" | "go" | "result" | "tooSoon" | "restart";
 
 const PRACTICE_TRIALS = 2;
-const FEEDBACK_MS = 900;
 
 export function SnapDrill(props: DrillProps) {
   return (
     <DrillFrame drillId="snap" mode={props.mode} level={props.level}
-      instructions="Wait until the box turns green, then tap it (or press Space) as fast as you can. If you tap too soon, that try is repeated. Reaction times depend on your device and its input lag.">
+      instructions="The whole screen is used. When it turns red, wait. When it turns green, click, tap or press Space as fast as you can. After each try, press again to start the next one. If you press too soon, that try is repeated. Reaction times depend on your device and its input lag.">
       <SnapRun {...props} />
     </DrillFrame>
   );
 }
+
+const LOOK: Record<Phase, string> = {
+  ready: "bg-sky-700 text-white",
+  waiting: "bg-red-700 text-white",
+  go: "bg-green-600 text-white",
+  result: "bg-sky-700 text-white",
+  tooSoon: "bg-sky-700 text-white",
+  restart: "bg-sky-700 text-white",
+};
 
 function SnapRun({ mode, level, onFinish }: DrillProps) {
   const lvl = levelForMode("snap", mode, level);
@@ -34,22 +50,35 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
   const goAt = useRef(0);
   const foreperiod = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [phase, setPhase] = useState<Phase>("waiting");
-  const [message, setMessage] = useState("Wait for green…");
-  const [done, setDone] = useState(0);
-  const startTrialRef = useRef<() => void>(() => {});
+  const finished = useRef(false);
+  const [phase, setPhase] = useState<Phase>("ready");
+  const [lastText, setLastText] = useState("");
+  const [validCount, setValidCount] = useState(0);
+  /** True when the last try ended the run: the next press finishes (or restarts) it. */
+  const [runOver, setRunOver] = useState(false);
 
-  const finish = useCallback(() => {
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  function startTry() {
+    setPhase("waiting");
+    foreperiod.current = randomForeperiod(rng, params.minWaitMs, params.maxWaitMs);
+    timer.current = setTimeout(() => {
+      goAt.current = performance.now();
+      setPhase("go");
+    }, foreperiod.current);
+  }
+
+  function finish() {
     const s = scoreSnap(trials.current);
     if (s.medianRtMs === null || snapRunOutcome(trials.current, target, mode) === "restart") {
       // Not enough valid tries for a real reaction time: start over instead of saving.
       trials.current = [];
-      setDone(0);
-      setPhase("feedback");
-      setMessage("Too many early taps to give a reliable time. Starting again — wait for green.");
-      timer.current = setTimeout(() => startTrialRef.current(), FEEDBACK_MS * 2);
+      setValidCount(0);
+      setRunOver(false);
+      setPhase("restart");
       return;
     }
+    finished.current = true;
     const records: TrialRecord[] = trials.current.map((t, i) => ({
       index: i, level: lvl, correct: isValidTrial(t), rtMs: t.rtMs,
       data: { falseStart: t.falseStart, foreperiodMs: t.foreperiodMs }, at: t.at,
@@ -57,75 +86,71 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
     onFinish(buildResult({
       drillId: "snap", mode, levelStart: lvl, levelEnd: lvl,
       score: s.medianRtMs ?? 0, accuracy: null, medianRtMs: s.medianRtMs, endedEarly: false,
-      trials: records, startedAtMs: startedAtMs, endedAtMs: Date.now(),
+      trials: records, startedAtMs, endedAtMs: Date.now(),
     }));
-  }, [lvl, mode, onFinish, startedAtMs, target]);
+  }
 
-  /** Waits a random time, then turns the box green. */
-  const scheduleGo = useCallback(() => {
-    foreperiod.current = randomForeperiod(rng, params.minWaitMs, params.maxWaitMs);
-    timer.current = setTimeout(() => {
-      goAt.current = performance.now();
-      setPhase("go");
-    }, foreperiod.current);
-  }, [params.minWaitMs, params.maxWaitMs, rng]);
+  function record(trial: SnapTrial) {
+    trials.current.push({ ...trial, foreperiodMs: foreperiod.current, at: Date.now() - startedAtMs });
+    setValidCount(trials.current.filter(isValidTrial).length);
+    setRunOver(snapRunOutcome(trials.current, target, mode) !== "continue");
+  }
 
-  const startTrial = useCallback(() => {
-    setPhase("waiting");
-    setMessage("Wait for green…");
-    scheduleGo();
-  }, [scheduleGo]);
-
-  useEffect(() => {
-    startTrialRef.current = startTrial;
-  }, [startTrial]);
-
-  useEffect(() => {
-    scheduleGo();
-    return () => { if (timer.current) clearTimeout(timer.current); };
-  }, [scheduleGo]);
-
-  const onTap = useCallback(() => {
-    const at = Date.now() - startedAtMs;
-    if (phase === "feedback") return;
-    let trial: SnapTrial;
-    if (phase === "waiting") {
-      if (timer.current) clearTimeout(timer.current);
-      trial = { rtMs: null, falseStart: true };
-      setMessage("Too soon — wait for green. This try will be repeated.");
-    } else {
-      const rt = Math.round(performance.now() - goAt.current);
-      trial = { rtMs: rt, falseStart: false };
-      setMessage(isValidTrial(trial) ? `${rt} ms` : "That was a guess (under 100 ms). This try will be repeated.");
+  function onPress() {
+    if (finished.current) return;
+    switch (phase) {
+      case "waiting":
+        if (timer.current) clearTimeout(timer.current);
+        record({ rtMs: null, falseStart: true });
+        setPhase("tooSoon");
+        return;
+      case "go": {
+        const rt = Math.round(performance.now() - goAt.current);
+        const trial = { rtMs: rt, falseStart: false };
+        record(trial);
+        setLastText(isValidTrial(trial) ? `${rt} ms` : "Too fast to be a reaction (under 100 ms). This try is repeated.");
+        setPhase("result");
+        return;
+      }
+      default:
+        // ready, result, tooSoon, restart: the press starts the next try (or ends the run).
+        if (runOver) return finish();
+        startTry();
     }
-    trials.current.push({ ...trial, foreperiodMs: foreperiod.current, at });
-    const valid = trials.current.filter(isValidTrial).length;
-    setDone(valid);
-    setPhase("feedback");
-    // Stop after enough valid tries, or at the try cap (finish() restarts if too few were valid).
-    const finished = snapRunOutcome(trials.current, target, mode) !== "continue";
-    timer.current = setTimeout(() => (finished ? finish() : startTrial()), FEEDBACK_MS);
-  }, [phase, target, mode, finish, startTrial, startedAtMs]);
+  }
 
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.code !== "Space") return;
+    e.preventDefault();
+    if (e.repeat) return; // holding Space down must not start or answer tries
+    onPress();
+  });
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code === "Space") { e.preventDefault(); onTap(); }
-    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onTap]);
+  }, []);
 
-  const look = phase === "go" ? "bg-green-600 text-white" : phase === "waiting" ? "bg-gray-300" : "bg-white border border-gray-400";
+  const goOn = runOver ? "Press Space, click or tap to see your result" : "Press Space, click or tap to keep going";
+  const text: Record<Phase, { big: string; small: string }> = {
+    ready: { big: "Reaction time", small: "When the red screen turns green, press as fast as you can. Press Space, click or tap to start." },
+    waiting: { big: "Wait for green…", small: "" },
+    go: { big: "Press!", small: "" },
+    result: { big: lastText, small: goOn },
+    tooSoon: { big: "Too soon!", small: runOver ? goOn : "This try is repeated. Press Space, click or tap to try again." },
+    restart: { big: "Too many early presses", small: "There are not enough valid tries to give a reliable time. Press Space, click or tap to start again." },
+  };
+
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm text-gray-600">{done} / {target}</p>
-      <button
-        type="button"
-        onPointerDown={onTap}
-        className={`flex h-72 w-full select-none items-center justify-center rounded text-2xl ${look}`}
-      >
-        {phase === "go" ? "Tap!" : message}
-      </button>
+    <div
+      role="button"
+      tabIndex={0}
+      aria-live="polite"
+      onPointerDown={onPress}
+      className={`fixed inset-0 z-50 flex select-none flex-col items-center justify-center gap-4 p-6 text-center ${LOOK[phase]}`}
+    >
+      <p className="absolute top-4 text-sm opacity-80">{validCount} / {target}</p>
+      <p className="text-5xl font-bold">{text[phase].big}</p>
+      {text[phase].small && <p className="max-w-md text-lg">{text[phase].small}</p>}
     </div>
   );
 }

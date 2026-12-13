@@ -11,19 +11,19 @@
       "level": 1,
       "minWaitMs": 1500,
       "maxWaitMs": 3500,
-      "trials": 7
+      "trials": 5
     },
     {
       "level": 2,
       "minWaitMs": 1000,
       "maxWaitMs": 4000,
-      "trials": 7
+      "trials": 5
     },
     {
       "level": 3,
       "minWaitMs": 700,
       "maxWaitMs": 5000,
-      "trials": 7
+      "trials": 5
     }
   ]
 }

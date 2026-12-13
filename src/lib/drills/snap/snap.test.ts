@@ -48,3 +48,8 @@ test("training may finish at the cap with a few valid tries, but not with none",
   expect(snapRunOutcome([rt(250), ...Array(20).fill(fs)], 7, "training")).toBe("finish");
   expect(snapRunOutcome(Array(21).fill(fs), 7, "training")).toBe("restart");
 });
+
+test("every Snap level uses 5 tries, like Human Benchmark", async () => {
+  const { DRILLS } = await import("@/lib/drills/registry");
+  for (const l of DRILLS.snap.table.levels) expect(l.trials).toBe(5);
+});
