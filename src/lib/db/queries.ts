@@ -66,9 +66,15 @@ export async function completeSession(sb: SupabaseClient, id: string): Promise<v
   if (error) fail("finish the session", error);
 }
 
-export async function saveDrillRun(sb: SupabaseClient, r: DrillResult, sessionId: string | null): Promise<void> {
-  const { error } = await sb.from("drill_runs").insert(drillResultToRow(r, sessionId));
+/**
+ * Saves a run under the id the app gave it, so a retry is safe:
+ * if the first try did reach the database, the retry returns "already-saved" instead of a second row.
+ */
+export async function saveDrillRun(sb: SupabaseClient, r: DrillResult, sessionId: string | null, id: string): Promise<SaveOutcome> {
+  const { error } = await sb.from("drill_runs").insert({ id, ...drillResultToRow(r, sessionId) });
+  if (isUniqueViolation(error)) return "already-saved";
   if (error) fail("save this run", error);
+  return "saved";
 }
 
 /** Most recent runs of one drill, oldest first. */

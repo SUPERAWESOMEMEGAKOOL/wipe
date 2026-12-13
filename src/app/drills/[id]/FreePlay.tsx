@@ -4,8 +4,9 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getDrillRuns, getTestResults, upsertSkillState } from "@/lib/db/queries";
 import { ensureSkillStates } from "@/lib/db/setup";
-import { recordRun, type RecordedRun } from "@/lib/db/record-run";
+import { newRunId, recordRun, type RecordedRun } from "@/lib/db/record-run";
 import { DRILLS } from "@/lib/drills/registry";
+import { formatScore } from "@/components/drill/format";
 import type { DrillId, DrillMode, DrillResult } from "@/lib/drills/types";
 import { batteryStatus, dayOneScores } from "@/lib/engine/battery";
 import { useLoad } from "@/lib/use-load";
@@ -27,6 +28,8 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   const [playing, setPlaying] = useState<{ mode: DrillMode; key: number } | null>(null);
   const [last, setLast] = useState<{ result: DrillResult; recorded: RecordedRun } | null>(null);
   const [saveError, setSaveError] = useState("");
+  /** A finished run that could not be saved yet, kept so the user can retry. */
+  const [unsaved, setUnsaved] = useState<{ result: DrillResult; runId: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
   if (error) return <Page title={def.name}><ErrorText>{error}</ErrorText></Page>;
@@ -36,18 +39,25 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   }
   const level = data.state?.currentLevel ?? 1;
 
-  async function onFinish(result: DrillResult) {
+  async function save(result: DrillResult, runId: string) {
     if (!data) return;
-    // Unmount the drill before saving, so it cannot finish a second time.
-    setPlaying(null);
     setSaving(true);
+    setSaveError("");
     try {
-      const recorded = await recordRun(createClient(), result, null, data.state, data.runs, data.dayOne);
+      const recorded = await recordRun(createClient(), result, null, data.state, data.runs, data.dayOne, runId);
+      setUnsaved(null);
       setLast({ result, recorded });
     } catch (e) {
+      setUnsaved({ result, runId });
       setSaveError((e as Error).message);
     }
     setSaving(false);
+  }
+
+  function onFinish(result: DrillResult) {
+    // Unmount the drill before saving, so it cannot finish a second time.
+    setPlaying(null);
+    return save(result, newRunId());
   }
 
   async function levelUp() {
@@ -57,6 +67,19 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   }
 
   if (saving) return <Page><p>Saving…</p></Page>;
+
+  if (unsaved) {
+    return (
+      <Page title={def.name}>
+        <ErrorText>{saveError}</ErrorText>
+        <p>Your result ({formatScore(drillId, unsaved.result.score)}) is kept here until it is saved.</p>
+        <div className="flex gap-3">
+          <Button onClick={() => save(unsaved.result, unsaved.runId)}>Try saving again</Button>
+          <Button variant="secondary" onClick={() => { setUnsaved(null); setSaveError(""); }}>Discard this run</Button>
+        </div>
+      </Page>
+    );
+  }
 
   if (playing) {
     const Drill = DRILL_COMPONENTS[drillId];

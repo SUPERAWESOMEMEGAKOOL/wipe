@@ -8,7 +8,7 @@ import { startLevelFor } from "@/lib/engine/after-run";
 import type { PlannedDrill } from "@/lib/engine/planner";
 import { createClient } from "@/lib/supabase/client";
 import { completeSession, upsertSkillState } from "@/lib/db/queries";
-import { recordRun, type RecordedRun } from "@/lib/db/record-run";
+import { newRunId, recordRun, type RecordedRun } from "@/lib/db/record-run";
 import { DRILL_COMPONENTS } from "@/components/drills";
 import { ResultsScreen } from "@/components/drill/ResultsScreen";
 import { formatScore } from "@/components/drill/format";
@@ -28,23 +28,35 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne }: 
   const [last, setLast] = useState<{ result: DrillResult; recorded: RecordedRun } | null>(null);
   const [done, setDone] = useState<{ drillId: DrillId; score: number; level: number; standard: boolean }[]>([]);
   const [error, setError] = useState("");
+  /** A finished run that could not be saved yet. It is kept so the user can retry instead of replaying. */
+  const [unsaved, setUnsaved] = useState<{ result: DrillResult; runId: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
 
-  async function onFinish(result: DrillResult) {
+  async function save(result: DrillResult, runId: string) {
     setBusy(true);
     setError("");
     try {
-      const recorded = await recordRun(createClient(), result, sessionId, states[result.drillId], history[result.drillId], dayOne[result.drillId]);
+      const recorded = await recordRun(createClient(), result, sessionId, states[result.drillId], history[result.drillId], dayOne[result.drillId], runId);
+      setUnsaved(null);
       setStates((s) => ({ ...s, [result.drillId]: recorded.state }));
       setHistory((h) => ({ ...h, [result.drillId]: [...h[result.drillId], result] }));
       setDone((d) => [...d, { drillId: result.drillId, score: result.score, level: result.levelStart, standard: result.mode === "standard" }]);
       setLast({ result, recorded });
     } catch (e) {
+      setUnsaved({ result, runId });
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
+  }
+
+  const onFinish = (result: DrillResult) => save(result, newRunId());
+
+  function skipUnsaved() {
+    setUnsaved(null);
+    setError("");
+    next();
   }
 
   async function levelUp() {
@@ -77,8 +89,19 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne }: 
     );
   }
 
-  if (error) return <div className="flex flex-col gap-3"><ErrorText>{error}</ErrorText><Button onClick={() => setError("")}>Try this drill again</Button></div>;
   if (busy) return <p>Saving…</p>;
+  if (error && unsaved) {
+    return (
+      <div className="flex flex-col gap-3">
+        <ErrorText>{error}</ErrorText>
+        <p>Your {DRILLS[unsaved.result.drillId].name} result ({formatScore(unsaved.result.drillId, unsaved.result.score)}) is kept here until it is saved.</p>
+        <div className="flex gap-3">
+          <Button onClick={() => save(unsaved.result, unsaved.runId)}>Try saving again</Button>
+          <Button variant="secondary" onClick={skipUnsaved}>Skip this run</Button>
+        </div>
+      </div>
+    );
+  }
 
   if (last) {
     return (
