@@ -129,9 +129,15 @@ function ChainRun({ mode, level, onFinish }: DrillProps) {
             key={i}
             type="button"
             aria-label={`Tile ${i + 1}`}
-            disabled={showing}
+            // aria-disabled, not disabled: a disabled button drops keyboard focus while the sequence plays.
+            aria-disabled={showing}
+            // Pointer taps answer on press (faster). Enter/Space fire a click with detail 0, so a mouse
+            // click (detail ≥ 1, already handled on press) is never counted twice.
             onPointerDown={() => onTile(i)}
-            className={`aspect-square rounded ${lit === i ? "bg-black" : "bg-gray-200"}`}
+            onClick={(e) => { if (e.detail === 0) onTile(i); }}
+            // A held Enter key repeats; only the first press counts.
+            onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}
+            className={`aspect-square rounded outline-none focus-visible:ring-4 focus-visible:ring-sky-600 ${lit === i ? "bg-black" : "bg-gray-200"}`}
           />
         ))}
       </div>
