@@ -42,7 +42,7 @@ export default function CheckpointPage() {
     return (
       <Page title="Checkpoint">
         <p>Checkpoints come every {CHECKPOINT_DAYS} days. Your next one is available from {next.toLocaleDateString()}.</p>
-        <LinkButton href="/home" variant="secondary">Back</LinkButton>
+        <LinkButton href="/" variant="secondary">Back</LinkButton>
       </Page>
     );
   }
@@ -84,7 +84,7 @@ function Report({ results, number }: { results: TestResult[]; number: number }) 
         </tbody>
       </table>
       <p className="text-sm text-gray-600">These numbers show how you do on Wipe&apos;s tests. Scores often rise between the first and second test just from knowing the task better.</p>
-      <LinkButton href="/home">Done</LinkButton>
+      <LinkButton href="/">Done</LinkButton>
     </div>
   );
 }

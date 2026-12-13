@@ -5,9 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
-  const nextParam = searchParams.get("next") ?? "/home";
+  const nextParam = searchParams.get("next") ?? "/";
   // Only allow paths on this site.
-  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/home";
+  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
 
   if (code) {
     const supabase = await createClient();

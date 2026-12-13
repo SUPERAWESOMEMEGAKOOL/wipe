@@ -60,7 +60,7 @@ export function BatteryRunner({ kind, checkpointNumber, done, onComplete }: {
         ) : (
           <div className="flex gap-3">
             <Button onClick={() => setStage("practice")}>Next skill: {DRILLS[current].name}</Button>
-            <LinkButton href="/home" variant="secondary">Take a break</LinkButton>
+            <LinkButton href="/" variant="secondary">Take a break</LinkButton>
           </div>
         )}
       </div>

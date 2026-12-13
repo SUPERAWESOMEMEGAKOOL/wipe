@@ -44,7 +44,7 @@ export default function SettingsPage() {
         </label>
       </fieldset>
       <ErrorText>{saveError}</ErrorText>
-      <LinkButton href="/home" variant="secondary">Back</LinkButton>
+      <LinkButton href="/" variant="secondary">Back</LinkButton>
     </Page>
   );
 }

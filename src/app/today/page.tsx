@@ -45,7 +45,7 @@ export default function TodayPage() {
         </ol>
         <Button disabled={!fresh} onClick={() => setActive(r)}>Continue</Button>
         <Button variant="secondary" disabled={!fresh} onClick={() => setStartFresh(true)}>Start a new session instead</Button>
-        <LinkButton href="/home" variant="secondary">Back</LinkButton>
+        <LinkButton href="/" variant="secondary">Back</LinkButton>
       </Page>
     );
   }
@@ -63,7 +63,7 @@ export default function TodayPage() {
         try { setActive({ sessionId: await createSession(createClient(), data.plan), plan: data.plan, startIndex: 0, done: [] }); }
         catch (e) { setStartError((e as Error).message); }
       }}>Start</Button>
-      <LinkButton href="/home" variant="secondary">Back</LinkButton>
+      <LinkButton href="/" variant="secondary">Back</LinkButton>
     </Page>
   );
 }

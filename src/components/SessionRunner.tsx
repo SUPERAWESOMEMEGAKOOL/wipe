@@ -92,7 +92,7 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne, st
         </ul>
         <div className="flex gap-3">
           <LinkButton href="/stats" variant="secondary">Stats</LinkButton>
-          <LinkButton href="/home">Done</LinkButton>
+          <LinkButton href="/">Done</LinkButton>
         </div>
       </div>
     );

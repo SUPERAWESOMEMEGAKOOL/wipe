@@ -14,7 +14,7 @@ export default function UpdatePasswordPage() {
     const password = String(new FormData(e.currentTarget).get("password"));
     const { error } = await createClient().auth.updateUser({ password });
     if (error) return setError(error.message);
-    router.replace("/home");
+    router.replace("/");
   }
 
   return (

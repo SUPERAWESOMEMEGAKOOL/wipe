@@ -24,7 +24,7 @@ export default function LoginPage() {
     setBusy(false);
     if (error) return setError(error.message);
     clearLoadCache();
-    router.replace("/home");
+    router.replace("/");
     router.refresh();
   }
 

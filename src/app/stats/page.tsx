@@ -68,7 +68,7 @@ export default function StatsPage() {
           </div>
         ))}
       </section>
-      <LinkButton href="/home" variant="secondary">Back</LinkButton>
+      <LinkButton href="/" variant="secondary">Back</LinkButton>
     </Page>
   );
 }

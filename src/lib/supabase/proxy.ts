@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
 /** Paths anyone can open without an account. */
-export const PUBLIC_PATHS = ["/", "/login", "/signup", "/reset-password"];
+export const PUBLIC_PATHS = ["/", "/welcome", "/login", "/signup", "/reset-password"];
 export const isPublicPath = (path: string) => PUBLIC_PATHS.includes(path) || path.startsWith("/auth/");
 
 /** Refreshes the auth session cookie and sends signed-out users to /login. */

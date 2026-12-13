@@ -127,7 +127,7 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
       <p className="text-sm text-gray-600">The standard test uses the same settings as your baseline, so you can compare it with your earlier standard tests.</p>
       {standard.length > 1 && <div><p className="text-sm">Standard tests</p><Sparkline values={standard} /></div>}
       {training.length > 1 && <div><p className="text-sm">Training</p><Sparkline values={training} /></div>}
-      <LinkButton href="/home" variant="secondary">Back</LinkButton>
+      <LinkButton href="/" variant="secondary">Back</LinkButton>
     </Page>
   );
 }
