@@ -5,6 +5,7 @@ import { DRILLS } from "@/lib/drills/registry";
 import type { DrillId, DrillResult } from "@/lib/drills/types";
 import type { SkillState } from "@/lib/engine/skill-state";
 import { startLevelFor } from "@/lib/engine/after-run";
+import type { PlannedDrill } from "@/lib/engine/planner";
 import { createClient } from "@/lib/supabase/client";
 import { completeSession, upsertSkillState } from "@/lib/db/queries";
 import { recordRun, type RecordedRun } from "@/lib/db/record-run";
@@ -16,7 +17,7 @@ import { Button, ErrorText, LinkButton } from "@/components/ui";
 /** Runs today's planned drills one by one, saving each run. Ends with a summary — no endless loop. */
 export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne }: {
   sessionId: string;
-  plan: DrillId[];
+  plan: PlannedDrill[];
   initialStates: Record<DrillId, SkillState | null>;
   runs: Record<DrillId, DrillResult[]>;
   dayOne: Record<DrillId, number | null>;
@@ -25,11 +26,10 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne }: 
   const [states, setStates] = useState(initialStates);
   const [history, setHistory] = useState(runs);
   const [last, setLast] = useState<{ result: DrillResult; recorded: RecordedRun } | null>(null);
-  const [done, setDone] = useState<{ drillId: DrillId; score: number; level: number }[]>([]);
+  const [done, setDone] = useState<{ drillId: DrillId; score: number; level: number; standard: boolean }[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const drillId = plan[index];
 
   async function onFinish(result: DrillResult) {
     setBusy(true);
@@ -38,7 +38,7 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne }: 
       const recorded = await recordRun(createClient(), result, sessionId, states[result.drillId], history[result.drillId], dayOne[result.drillId]);
       setStates((s) => ({ ...s, [result.drillId]: recorded.state }));
       setHistory((h) => ({ ...h, [result.drillId]: [...h[result.drillId], result] }));
-      setDone((d) => [...d, { drillId: result.drillId, score: result.score, level: result.levelStart }]);
+      setDone((d) => [...d, { drillId: result.drillId, score: result.score, level: result.levelStart, standard: result.mode === "standard" }]);
       setLast({ result, recorded });
     } catch (e) {
       setError((e as Error).message);
@@ -66,7 +66,7 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne }: 
       <div className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold">Done for today</h2>
         <ul>
-          {done.map((d, i) => <li key={i}>{DRILLS[d.drillId].name} (level {d.level}): {formatScore(d.drillId, d.score)}</li>)}
+          {done.map((d, i) => <li key={i}>{DRILLS[d.drillId].name} ({d.standard ? "standard test" : `level ${d.level}`}): {formatScore(d.drillId, d.score)}</li>)}
         </ul>
         <p className="text-sm text-gray-600">Your progress vs Day One is on your profile.</p>
         <div className="flex gap-3">
@@ -97,13 +97,15 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne }: 
     );
   }
 
+  const { drillId, mode } = plan[index];
   const Drill = DRILL_COMPONENTS[drillId];
-  const firstRound = plan.indexOf(drillId) === index;
-  const level = startLevelFor(drillId, states[drillId], firstRound);
+  // Warm-up applies to the first training round of a drill (a standard test before it does not count).
+  const firstTraining = plan.findIndex((p) => p.drillId === drillId && p.mode === "training") === index;
+  const level = startLevelFor(drillId, states[drillId], firstTraining);
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-gray-600">{index + 1} of {plan.length}</p>
-      <Drill key={`${index}-${drillId}`} mode="training" level={level} onFinish={onFinish} />
+      <p className="text-sm text-gray-600">{index + 1} of {plan.length}{mode === "standard" ? " · weekly standard test, same settings as your baseline" : ""}</p>
+      <Drill key={`${index}-${drillId}`} mode={mode} level={level} onFinish={onFinish} />
     </div>
   );
 }

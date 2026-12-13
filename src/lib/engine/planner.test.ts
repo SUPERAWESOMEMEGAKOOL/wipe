@@ -34,3 +34,29 @@ test("drills played recently come after drills that are due", () => {
   const plan = planSession({ now, length: "short", lastPlayed, gains: all(null) });
   expect(plan).toContain("pattern");
 });
+
+import { withStandardTest, STANDARD_EVERY_DAYS } from "./planner";
+
+const daysAgo = (n: number) => new Date(now.getTime() - n * 864e5);
+
+test("no standard test while every drill had one in the last 7 days", () => {
+  const items = withStandardTest(["chain", "sprint", "sprint"], all<Date | null>(daysAgo(3)), now);
+  expect(items.every((i) => i.mode === "training")).toBe(true);
+  expect(STANDARD_EVERY_DAYS).toBe(7);
+});
+
+test("at most one standard test: the planned drill whose last one is oldest, on its first round", () => {
+  const last = { ...all<Date | null>(daysAgo(3)), sprint: daysAgo(8), chain: daysAgo(10), snap: daysAgo(30) };
+  const items = withStandardTest(["sprint", "chain", "pattern", "chain"], last, now);
+  expect(items).toEqual([
+    { drillId: "sprint", mode: "training" },
+    { drillId: "chain", mode: "standard" },
+    { drillId: "pattern", mode: "training" },
+    { drillId: "chain", mode: "training" },
+  ]);
+});
+
+test("exactly 7 days counts as due", () => {
+  const items = withStandardTest(["word-burst"], { ...all<Date | null>(daysAgo(1)), "word-burst": daysAgo(7) }, now);
+  expect(items[0].mode).toBe("standard");
+});

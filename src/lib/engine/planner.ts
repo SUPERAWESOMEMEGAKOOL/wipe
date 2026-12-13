@@ -10,7 +10,8 @@ export interface PlannerInput {
 }
 
 export const SESSION_BUDGET_SECONDS = { short: 360, normal: 720 } as const;
-const DUE_AFTER_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DUE_AFTER_MS = DAY_MS;
 const EXTRA_CAP = 0.4;
 
 const est = (d: DrillId) => DRILLS[d].estimatedSeconds;
@@ -54,4 +55,28 @@ export function planSession(input: PlannerInput): DrillId[] {
     weakestTime += est(weakest);
   }
   return [...firstPass, ...extras];
+}
+
+export interface PlannedDrill {
+  drillId: DrillId;
+  mode: "training" | "standard";
+}
+
+/** A drill gets a standard test in a session once its last standard-settings score is this old. */
+export const STANDARD_EVERY_DAYS = 7;
+
+/**
+ * Turns one round of today's plan into a standard test, so "vs Day One" (and the weakest-skill
+ * extras that depend on it) gets fresh data. At most one per session, so a session never becomes
+ * a full re-test: the planned drill whose last standard score is oldest, on its first round.
+ */
+export function withStandardTest(plan: DrillId[], lastStandard: Record<DrillId, Date | null>, now: Date): PlannedDrill[] {
+  const age = (d: DrillId) => {
+    const t = lastStandard[d];
+    return t === null ? Infinity : now.getTime() - t.getTime();
+  };
+  const due = [...new Set(plan)].filter((d) => age(d) >= STANDARD_EVERY_DAYS * DAY_MS);
+  const pick = due.length ? due.reduce((a, b) => (age(b) > age(a) ? b : a)) : null;
+  const at = pick === null ? -1 : plan.indexOf(pick);
+  return plan.map((drillId, i) => ({ drillId, mode: i === at ? "standard" : "training" }));
 }

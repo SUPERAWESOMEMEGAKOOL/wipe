@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { DRILL_ORDER } from "@/lib/drills/registry";
 import type { DrillId, DrillResult } from "@/lib/drills/types";
 import type { SkillState } from "@/lib/engine/skill-state";
+import type { PlannedDrill } from "@/lib/engine/planner";
 import { drillResultToRow, isUniqueViolation, rowToDrillResult, rowToSkillState, rowToTestResult, skillStateToRow } from "./mappers";
 import type { DrillRunRow, Profile, SaveOutcome, SessionLength, SkillStateRow, TestResult, TestResultRow } from "./types";
 
@@ -54,7 +55,7 @@ export async function saveTestResult(
   return "saved";
 }
 
-export async function createSession(sb: SupabaseClient, planned: DrillId[]): Promise<string> {
+export async function createSession(sb: SupabaseClient, planned: PlannedDrill[]): Promise<string> {
   const { data, error } = await sb.from("sessions").insert({ planned_drills: planned }).select("id").single();
   if (error) fail("start the session", error);
   return data.id;

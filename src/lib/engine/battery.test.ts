@@ -45,3 +45,17 @@ test("standard scores merge standard runs and checkpoints in time order", () => 
   const runs = [run(25, "2026-01-20T10:00:00Z"), run(99, "2026-01-21T10:00:00Z", false), run(35, "2026-02-10T10:00:00Z")];
   expect(standardScores("sprint", results, runs)).toEqual([25, 30, 35]);
 });
+
+import { lastStandardAt } from "./battery";
+
+test("last standard-settings time is the latest baseline, checkpoint or standard run", () => {
+  const run = (startedAt: string, atStandardSettings: boolean) =>
+    ({ drillId: "sprint", score: 1, startedAt, atStandardSettings }) as DrillResult;
+  const baseline = [tr({ drillId: "sprint", takenAt: "2026-01-01T10:00:00Z" })];
+  expect(lastStandardAt("sprint", baseline, [])?.toISOString()).toBe("2026-01-01T10:00:00.000Z");
+  expect(lastStandardAt("sprint", baseline, [run("2026-01-09T10:00:00Z", true), run("2026-01-20T10:00:00Z", false)])?.toISOString())
+    .toBe("2026-01-09T10:00:00.000Z");
+  const cp = tr({ kind: "checkpoint", checkpointNumber: 1, drillId: "sprint", takenAt: "2026-02-01T10:00:00Z" });
+  expect(lastStandardAt("sprint", [...baseline, cp], [])?.toISOString()).toBe("2026-02-01T10:00:00.000Z");
+  expect(lastStandardAt("chain", baseline, [])).toBeNull();
+});

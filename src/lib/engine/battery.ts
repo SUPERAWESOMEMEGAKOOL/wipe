@@ -55,3 +55,12 @@ export function standardScores(drillId: DrillId, results: TestResult[], runs: Dr
     .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
     .map((x) => x.score);
 }
+
+/** When the drill was last done at standard settings (baseline, checkpoint or standard run). */
+export function lastStandardAt(drillId: DrillId, results: TestResult[], runs: DrillResult[]): Date | null {
+  const times = [
+    ...results.filter((r) => r.drillId === drillId).map((r) => r.takenAt),
+    ...runs.filter((r) => r.drillId === drillId && r.atStandardSettings).map((r) => r.startedAt),
+  ].map((t) => new Date(t).getTime());
+  return times.length ? new Date(Math.max(...times)) : null;
+}
