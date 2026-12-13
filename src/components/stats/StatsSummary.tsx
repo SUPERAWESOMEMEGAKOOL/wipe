@@ -20,7 +20,7 @@ export function StatsSummary({ stats }: { stats: Stats }) {
         {biggest && ` Biggest gain: ${DRILLS[biggest.drillId].name}, ${formatChange(biggest.change!)}.`}
       </p>
       <p className="text-sm text-gray-500">
-        Today: {stats.today.length} {stats.today.length === 1 ? "round" : "rounds"} · This week: {stats.roundsThisWeek} {stats.roundsThisWeek === 1 ? "round" : "rounds"}
+        This week: {stats.roundsThisWeek} {stats.roundsThisWeek === 1 ? "round" : "rounds"}
       </p>
       {rows.length > 0 && (
         <table className={tableClass}>

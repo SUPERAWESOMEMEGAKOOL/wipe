@@ -65,8 +65,8 @@ function shape(detail: number, f: (n: Vector3) => Vector3): BufferGeometry {
 }
 
 /** One cerebral hemisphere: smooth, with the groove above the temporal lobe. side = −1 (left) or 1 (right). */
-function hemisphere(side: -1 | 1): BufferGeometry {
-  return shape(16, (n) => {
+function hemisphere(side: -1 | 1, detail = 16): BufferGeometry {
+  return shape(detail, (n) => {
     let x = n.x * 0.5, y = n.y * 0.52;
     const z = n.z * 0.8;
     if (x * side < 0) x *= 0.35; // flat inner (medial) side
@@ -85,8 +85,8 @@ function hemisphere(side: -1 | 1): BufferGeometry {
   });
 }
 
-function cerebellum(): BufferGeometry {
-  return shape(10, (n) => new Vector3(n.x * 0.4, n.y * 0.17, n.z * 0.24).add(new Vector3(0, -0.3, -0.5)));
+function cerebellum(detail = 10): BufferGeometry {
+  return shape(detail, (n) => new Vector3(n.x * 0.4, n.y * 0.17, n.z * 0.24).add(new Vector3(0, -0.3, -0.5)));
 }
 
 function brainstem(): BufferGeometry {
@@ -119,6 +119,11 @@ function sample(g: BufferGeometry, count: number, random: () => number): Vector3
   }
   g.dispose();
   return out;
+}
+
+/** The brain's surfaces as solid shapes (lower detail), for the fill that rises inside the network. */
+export function brainSolids(): BufferGeometry[] {
+  return [hemisphere(-1, 8), hemisphere(1, 8), cerebellum(6), brainstem()];
 }
 
 export interface Plexus {

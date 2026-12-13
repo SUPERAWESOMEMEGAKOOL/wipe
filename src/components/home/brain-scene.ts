@@ -1,8 +1,8 @@
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, Group, LineBasicMaterial, LineSegments, PerspectiveCamera, Plane, Points, PointsMaterial,
+  BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PerspectiveCamera, Plane, Points, PointsMaterial,
   Scene, SRGBColorSpace, Vector3, WebGLRenderer,
 } from "three";
-import { ANCHORS, brainPlexus, type AnchorName } from "./brain-mesh";
+import { ANCHORS, brainPlexus, brainSolids, type AnchorName } from "./brain-mesh";
 
 /** A soft round dot, so points are circles rather than squares. */
 function dotTexture(): CanvasTexture {
@@ -76,6 +76,13 @@ export function createBrainScene(
   brain.add(new LineSegments(geometries[0], materials[0]));
   brain.add(new Points(geometries[1], materials[1]));
   brain.add(new Points(geometries[2], materials[2]));
+  // The filled part: the brain's own shape as a soft grey volume below the level. Both sides of each
+  // surface are drawn, so the open top (where the level cuts it) reads as the liquid's surface.
+  const solids = brainSolids();
+  const fillMaterial = new MeshBasicMaterial({
+    color: 0x6b7280, transparent: true, opacity: 0.22, side: DoubleSide, depthWrite: false, clippingPlanes: [fullPart],
+  });
+  for (const g of solids) brain.add(new Mesh(g, fillMaterial));
   brain.add(new LineSegments(geometries[0], materials[3]));
   brain.add(new Points(geometries[1], materials[4]));
   brain.add(new Points(geometries[2], materials[5]));
@@ -160,6 +167,8 @@ export function createBrainScene(
       cancelAnimationFrame(frame);
       observer.disconnect();
       geometries.forEach((g) => g.dispose());
+      solids.forEach((g) => g.dispose());
+      fillMaterial.dispose();
       materials.forEach((m) => m.dispose());
       dot.dispose();
       renderer.dispose();

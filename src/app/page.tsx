@@ -11,8 +11,7 @@ import { prefetchLoad, useLoad } from "@/lib/use-load";
 import { loadToday } from "@/app/today/load-today";
 import { WeeklyRecap } from "@/components/WeeklyRecap";
 import { BrainStage, type SkillBox } from "@/components/home/BrainStage";
-import { K2 } from "@/components/home/K2";
-import { Rain } from "@/components/home/Rain";
+import { Stars } from "@/components/home/Stars";
 import { todayFill } from "@/lib/engine/today-fill";
 import { SiteHeader, loadHome } from "@/components/SiteHeader";
 import { ErrorText } from "@/components/ui";
@@ -50,21 +49,13 @@ export default function HomePage() {
       <SiteHeader />
 
       <main className="relative min-h-0 flex-1">
-        <K2 className="absolute bottom-0 left-1/2 h-[96%] w-auto -translate-x-1/2" />
-        <Rain className="absolute inset-0 h-full w-full" />
+        <Stars className="absolute inset-0 h-full w-full" />
         <BrainStage skills={SKILLS} fill={today?.fraction ?? 0} />
         {today && (
           <p className="pointer-events-none absolute inset-x-0 top-[57%] text-center text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500 md:top-auto md:bottom-[5%]">
             {today.done.length === DRILL_ORDER.length ? "Today · all done" : `Today · ${today.done.length} of ${DRILL_ORDER.length}`}
           </p>
         )}
-        <a
-          href="https://commons.wikimedia.org/wiki/File:K2_2006b.jpg"
-          target="_blank" rel="noopener noreferrer"
-          className="absolute bottom-1 right-2 text-[10px] text-gray-400 hover:text-gray-600"
-        >
-          K2 traced from a photo by Svy123, CC BY 3.0
-        </a>
         {status && !status.baselineComplete && (
           <Link
             href="/baseline"
