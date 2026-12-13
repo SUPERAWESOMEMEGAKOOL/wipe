@@ -3,480 +3,960 @@
   "item": 1,
   "dimensionality": 2,
   "percentCorrect": 97,
-  "n": 648
+  "n": 648,
+  "options": [
+   "1e3d4ef23312",
+   "b74107f2eead",
+   "44814a43d16c",
+   "163f843d5471"
+  ]
  },
  {
   "item": 2,
   "dimensionality": 1,
   "percentCorrect": 97,
-  "n": 654
+  "n": 654,
+  "options": [
+   "2e6dba3c0f8d",
+   "a0d9a9ee4857",
+   "6c747053ca05",
+   "fa7de18fd167"
+  ]
  },
  {
   "item": 3,
   "dimensionality": 1,
   "percentCorrect": 98,
-  "n": 646
+  "n": 646,
+  "options": [
+   "404d860059cd",
+   "44f0e403860a",
+   "63164e27fe79",
+   "bdeb62d2061d"
+  ]
  },
  {
   "item": 4,
   "dimensionality": 1,
   "percentCorrect": 99,
-  "n": 653
+  "n": 653,
+  "options": [
+   "1300cd77a2e7",
+   "a6a20c647d2b",
+   "8611c213511c",
+   "246a7520b8ce"
+  ]
  },
  {
   "item": 5,
   "dimensionality": 1,
   "percentCorrect": 100,
-  "n": 647
+  "n": 647,
+  "options": [
+   "bd2c5d76a413",
+   "cfaeae3be80b",
+   "9b5c2d8af240",
+   "bcbdb23a536f"
+  ]
  },
  {
   "item": 6,
   "dimensionality": 2,
   "percentCorrect": 78,
-  "n": 642
+  "n": 642,
+  "options": [
+   "9f822f1c7eae",
+   "885270a9881e",
+   "775e14a33195",
+   "ee3c2c823a58"
+  ]
  },
  {
   "item": 7,
   "dimensionality": 1,
   "percentCorrect": 98,
-  "n": 644
+  "n": 644,
+  "options": [
+   "64b9831c6387",
+   "f06142bfa733",
+   "a541ca5cfb00",
+   "4536477a2907"
+  ]
  },
  {
   "item": 8,
   "dimensionality": 1,
   "percentCorrect": 85,
-  "n": 643
+  "n": 643,
+  "options": [
+   "42996b3ebe1b",
+   "31f952eca828",
+   "6a98c7b7e117",
+   "66274621bf33"
+  ]
  },
  {
   "item": 9,
   "dimensionality": 1,
   "percentCorrect": 94,
-  "n": 653
+  "n": 653,
+  "options": [
+   "16d8bb63c12b",
+   "7bd60cdb7d73",
+   "7db107461b6a",
+   "2ae29324db4e"
+  ]
  },
  {
   "item": 10,
   "dimensionality": 3,
   "percentCorrect": 53,
-  "n": 630
+  "n": 630,
+  "options": [
+   "186cb657b3dc",
+   "ee857ab92bf0",
+   "60c7a3fac742",
+   "df7d6e51ce48"
+  ]
  },
  {
   "item": 11,
   "dimensionality": 3,
   "percentCorrect": 59,
-  "n": 628
+  "n": 628,
+  "options": [
+   "9b9cab98c7e2",
+   "c55e42556ec8",
+   "913af0183954",
+   "ec936793090f"
+  ]
  },
  {
   "item": 12,
   "dimensionality": 4,
   "percentCorrect": 25,
-  "n": 622
+  "n": 622,
+  "options": [
+   "6aaf9170f155",
+   "133218f8bdf6",
+   "1033284fefb9",
+   "81f872cbbe26"
+  ]
  },
  {
   "item": 13,
   "dimensionality": 3,
   "percentCorrect": 49,
-  "n": 619
+  "n": 619,
+  "options": [
+   "3c4bd424698c",
+   "ee357a4162e2",
+   "d7529ac2cdb9",
+   "78df0e34e01c"
+  ]
  },
  {
   "item": 14,
   "dimensionality": 5,
   "percentCorrect": 37,
-  "n": 607
+  "n": 607,
+  "options": [
+   "e0a13df50e84",
+   "2be1b7a616bc",
+   "b25625a870f2",
+   "b4af7a4b1014"
+  ]
  },
  {
   "item": 15,
   "dimensionality": 3,
   "percentCorrect": 56,
-  "n": 641
+  "n": 641,
+  "options": [
+   "88a9d2256f6e",
+   "d1cbd77b239d",
+   "215e02e31325",
+   "9d1683e10633"
+  ]
  },
  {
   "item": 16,
   "dimensionality": 4,
   "percentCorrect": 89,
-  "n": 647
+  "n": 647,
+  "options": [
+   "f3f424f5ccd1",
+   "5052b49e8403",
+   "9936654b4bcb",
+   "4af4f4df4eb0"
+  ]
  },
  {
   "item": 17,
   "dimensionality": 4,
   "percentCorrect": 59,
-  "n": 638
+  "n": 638,
+  "options": [
+   "b6762e4d6153",
+   "daec6a3b964c",
+   "63db2107a572",
+   "013a396eddfc"
+  ]
  },
  {
   "item": 18,
   "dimensionality": 3,
   "percentCorrect": 41,
-  "n": 626
+  "n": 626,
+  "options": [
+   "5fd0a3ade06a",
+   "d737744a7b3d",
+   "6485d77c2376",
+   "1f2c5973137d"
+  ]
  },
  {
   "item": 19,
   "dimensionality": 2,
   "percentCorrect": 82,
-  "n": 635
+  "n": 635,
+  "options": [
+   "3fe993456d3e",
+   "e0d39339c684",
+   "eccd4f7f535e",
+   "2f9da5bf2d58"
+  ]
  },
  {
   "item": 20,
   "dimensionality": 2,
   "percentCorrect": 67,
-  "n": 629
+  "n": 629,
+  "options": [
+   "2308b4fbb275",
+   "c088929ec241",
+   "fd0b9bbe7a71",
+   "22ce7849b106"
+  ]
  },
  {
   "item": 21,
   "dimensionality": 7,
   "percentCorrect": 49,
-  "n": 596
+  "n": 596,
+  "options": [
+   "7ffe2c3f4a61",
+   "dce8aeccda52",
+   "ca3505767461",
+   "9e062282c9f4"
+  ]
  },
  {
   "item": 22,
   "dimensionality": 2,
   "percentCorrect": 82,
-  "n": 596
+  "n": 596,
+  "options": [
+   "b551dc21a5f3",
+   "bfc7d5f22c6c",
+   "386d02456fa4",
+   "0422aacbea29"
+  ]
  },
  {
   "item": 23,
   "dimensionality": 4,
   "percentCorrect": 81,
-  "n": 591
+  "n": 591,
+  "options": [
+   "39f3acb017dd",
+   "629a141cea0d",
+   "53e8ba2224c1",
+   "34091e300163"
+  ]
  },
  {
   "item": 24,
   "dimensionality": 7,
   "percentCorrect": 41,
-  "n": 553
+  "n": 553,
+  "options": [
+   "dced66157e06",
+   "f97dae013440",
+   "6a9c167126df",
+   "62514df369d1"
+  ]
  },
  {
   "item": 25,
   "dimensionality": 2,
   "percentCorrect": 77,
-  "n": 542
+  "n": 542,
+  "options": [
+   "79bf17dc3581",
+   "5702ffe511d1",
+   "964761838fdf",
+   "964b9c5ffed4"
+  ]
  },
  {
   "item": 26,
   "dimensionality": 5,
   "percentCorrect": 36,
-  "n": 509
+  "n": 509,
+  "options": [
+   "ccf9b6832f63",
+   "6f850055ae67",
+   "f616cf3e1b32",
+   "9fe376b35b2d"
+  ]
  },
  {
   "item": 27,
   "dimensionality": 3,
   "percentCorrect": 54,
-  "n": 477
+  "n": 477,
+  "options": [
+   "2460b9aa23db",
+   "708ac832f0c0",
+   "8f42a4a09542",
+   "14442f3ebc9b"
+  ]
  },
  {
   "item": 28,
   "dimensionality": 2,
   "percentCorrect": 57,
-  "n": 438
+  "n": 438,
+  "options": [
+   "d0c23753643c",
+   "f01a279feb7a",
+   "21e7452c5ae1",
+   "23d5c4492e76"
+  ]
  },
  {
   "item": 29,
   "dimensionality": 7,
   "percentCorrect": 62,
-  "n": 392
+  "n": 392,
+  "options": [
+   "b63ee57b5caa",
+   "8e8c5a001c21",
+   "32a3f4070742",
+   "60142cc0488d"
+  ]
  },
  {
   "item": 30,
   "dimensionality": 7,
   "percentCorrect": 60,
-  "n": 348
+  "n": 348,
+  "options": [
+   "f5d810b2ca4f",
+   "6fca3ebfcd3c",
+   "2a9f4c06e81e",
+   "1faa6d14da9a"
+  ]
  },
  {
   "item": 31,
   "dimensionality": 3,
   "percentCorrect": 55,
-  "n": 316
+  "n": 316,
+  "options": [
+   "950057434361",
+   "0a30dee4fb34",
+   "0a14ec35e6d8",
+   "6c1e937ee8af"
+  ]
  },
  {
   "item": 32,
   "dimensionality": 1,
   "percentCorrect": 56,
-  "n": 288
+  "n": 288,
+  "options": [
+   "edaf57d566ae",
+   "294ba17d184f",
+   "d2610474b118",
+   "06cae91bcaa7"
+  ]
  },
  {
   "item": 33,
   "dimensionality": 1,
   "percentCorrect": 60,
-  "n": 253
+  "n": 253,
+  "options": [
+   "56cf1672870b",
+   "16d8ad702b2f",
+   "eea0c454f03a",
+   "db87ba00b674"
+  ]
  },
  {
   "item": 34,
   "dimensionality": 3,
   "percentCorrect": 37,
-  "n": 233
+  "n": 233,
+  "options": [
+   "c084bc420feb",
+   "b90824892cf6",
+   "d0008fcc9fda",
+   "42b342bf9f3c"
+  ]
  },
  {
   "item": 35,
   "dimensionality": 8,
   "percentCorrect": 42,
-  "n": 210
+  "n": 210,
+  "options": [
+   "65e680598a54",
+   "ff1497a0caa2",
+   "b84ad4c7b954",
+   "40f3d0dc4577"
+  ]
  },
  {
   "item": 36,
   "dimensionality": 6,
   "percentCorrect": 36,
-  "n": 191
+  "n": 191,
+  "options": [
+   "6364cd72426c",
+   "727ce5b783d2",
+   "031a076c2307",
+   "9e848c359a2a"
+  ]
  },
  {
   "item": 37,
   "dimensionality": 3,
   "percentCorrect": 36,
-  "n": 176
+  "n": 176,
+  "options": [
+   "657974b965c9",
+   "53e1605d8247",
+   "9a0129e9bbd5",
+   "3c0b301226d3"
+  ]
  },
  {
   "item": 38,
   "dimensionality": 1,
   "percentCorrect": 83,
-  "n": 156
+  "n": 156,
+  "options": [
+   "6a5753e020ad",
+   "3d274a39dda8",
+   "7456cadd948c",
+   "b04b8bdd9bd3"
+  ]
  },
  {
   "item": 39,
   "dimensionality": 2,
   "percentCorrect": 41,
-  "n": 135
+  "n": 135,
+  "options": [
+   "3da963f4199e",
+   "69ffd2230a59",
+   "01368973dc18",
+   "3960a47f7200"
+  ]
  },
  {
   "item": 40,
   "dimensionality": 4,
   "percentCorrect": 44,
-  "n": 122
+  "n": 122,
+  "options": [
+   "dd3eb52fc5d1",
+   "8b2ce30f009b",
+   "6e8869450d06",
+   "73b4aaa7990e"
+  ]
  },
  {
   "item": 41,
   "dimensionality": 1,
   "percentCorrect": 84,
-  "n": 113
+  "n": 113,
+  "options": [
+   "b03a878d316d",
+   "506d45053b8a",
+   "24868c461aba",
+   "0d7d956b23b8"
+  ]
  },
  {
   "item": 42,
   "dimensionality": 4,
   "percentCorrect": 27,
-  "n": 106
+  "n": 106,
+  "options": [
+   "3e923e095107",
+   "825e9bad9934",
+   "25be4aeb6f9d",
+   "48ceb38d98c8"
+  ]
  },
  {
   "item": 43,
   "dimensionality": 1,
   "percentCorrect": 33,
-  "n": 91
+  "n": 91,
+  "options": [
+   "a3c63b04cf19",
+   "c9a90a79dfaf",
+   "0d5e90c79b26",
+   "a81fc68a60ac"
+  ]
  },
  {
   "item": 44,
   "dimensionality": 6,
   "percentCorrect": 19,
-  "n": 83
+  "n": 83,
+  "options": [
+   "4141464aec1d",
+   "492a836243f2",
+   "11e94bdbb37d",
+   "b1554f21b2aa"
+  ]
  },
  {
   "item": 45,
   "dimensionality": 7,
   "percentCorrect": 33,
-  "n": 73
+  "n": 73,
+  "options": [
+   "ac093e24a21b",
+   "f0911a4c775f",
+   "c5c057106ff4",
+   "c992eca77e29"
+  ]
  },
  {
   "item": 46,
   "dimensionality": 6,
   "percentCorrect": 38,
-  "n": 61
+  "n": 61,
+  "options": [
+   "47979ff8d4aa",
+   "33ecd436f0f4",
+   "f00cf56e0f93",
+   "4b8cd32f85cf"
+  ]
  },
  {
   "item": 47,
   "dimensionality": 2,
   "percentCorrect": 21,
-  "n": 57
+  "n": 57,
+  "options": [
+   "14d77ab91005",
+   "8f100e61caba",
+   "3edecc129cb7",
+   "4ff2b599f9cc"
+  ]
  },
  {
   "item": 48,
   "dimensionality": 1,
   "percentCorrect": 33,
-  "n": 49
+  "n": 49,
+  "options": [
+   "3353a1d207fe",
+   "9cd13e2c843b",
+   "d763a1c65fd5",
+   "aeea8d222433"
+  ]
  },
  {
   "item": 49,
   "dimensionality": 2,
   "percentCorrect": 47,
-  "n": 47
+  "n": 47,
+  "options": [
+   "42e831cadeb2",
+   "b085f191f71a",
+   "0039255ad158",
+   "b979fae491b0"
+  ]
  },
  {
   "item": 50,
   "dimensionality": 2,
   "percentCorrect": 37,
-  "n": 46
+  "n": 46,
+  "options": [
+   "141cebcb63ae",
+   "831e4408cd03",
+   "176a60a4ce2d",
+   "1c6827055444"
+  ]
  },
  {
   "item": 51,
   "dimensionality": 2,
   "percentCorrect": 29,
-  "n": 41
+  "n": 41,
+  "options": [
+   "b1fbf5ca76d2",
+   "5ab1582ecdba",
+   "d9a078d8aeb5",
+   "eb448df3a0f7"
+  ]
  },
  {
   "item": 52,
   "dimensionality": 5,
   "percentCorrect": 37,
-  "n": 35
+  "n": 35,
+  "options": [
+   "0a30c00fdb4b",
+   "c1bc4b873227",
+   "eaa44c4ac6b6",
+   "236c3db6f86b"
+  ]
  },
  {
   "item": 53,
   "dimensionality": 4,
   "percentCorrect": 20,
-  "n": 30
+  "n": 30,
+  "options": [
+   "d6e9a2e6f4af",
+   "2dd76ab6a25e",
+   "66c1b931ba5b",
+   "8bd084e8a029"
+  ]
  },
  {
   "item": 54,
   "dimensionality": 6,
   "percentCorrect": 13,
-  "n": 30
+  "n": 30,
+  "options": [
+   "d23f5ebdff35",
+   "e6627a718a7b",
+   "04a6e0090769",
+   "bd90c2da56da"
+  ]
  },
  {
   "item": 55,
   "dimensionality": 6,
   "percentCorrect": 36,
-  "n": 28
+  "n": 28,
+  "options": [
+   "73bb4701ce9d",
+   "0e8a450a704a",
+   "a077f96982d9",
+   "5780ebcbc0e4"
+  ]
  },
  {
   "item": 56,
   "dimensionality": 3,
   "percentCorrect": 20,
-  "n": 25
+  "n": 25,
+  "options": [
+   "42e7c40b8e5a",
+   "29316af1fd83",
+   "e70c047e6251",
+   "700f618fae03"
+  ]
  },
  {
   "item": 57,
   "dimensionality": 1,
   "percentCorrect": 43,
-  "n": 21
+  "n": 21,
+  "options": [
+   "9f1f7d870e5c",
+   "03414b2a39a2",
+   "867a6683f7d5",
+   "a5e82c9d1dbe"
+  ]
  },
  {
   "item": 58,
   "dimensionality": 3,
   "percentCorrect": 43,
-  "n": 21
+  "n": 21,
+  "options": [
+   "247e1d9f2689",
+   "6a40a95d4aed",
+   "9d7952a9745b",
+   "d6e8aa3ef424"
+  ]
  },
  {
   "item": 59,
   "dimensionality": 5,
   "percentCorrect": 25,
-  "n": 20
+  "n": 20,
+  "options": [
+   "b50da84b30ab",
+   "7661dc353148",
+   "a083255c84ff",
+   "d2f44ec94b4b"
+  ]
  },
  {
   "item": 60,
   "dimensionality": 4,
   "percentCorrect": 50,
-  "n": 14
+  "n": 14,
+  "options": [
+   "dab8f3ffa5f1",
+   "b3da1966f05f",
+   "5d94c498e656",
+   "faa1a8aa05c7"
+  ]
  },
  {
   "item": 61,
   "dimensionality": 2,
   "percentCorrect": 12,
-  "n": 16
+  "n": 16,
+  "options": [
+   "d12b05cba9aa",
+   "c4da36c691b0",
+   "a908e7222f61",
+   "1ef07f54787e"
+  ]
  },
  {
   "item": 62,
   "dimensionality": 3,
   "percentCorrect": 27,
-  "n": 15
+  "n": 15,
+  "options": [
+   "7739f8ff4963",
+   "b42ea50c0b05",
+   "eaa89b47fbd3",
+   "4c90f8fcc42c"
+  ]
  },
  {
   "item": 63,
   "dimensionality": 5,
   "percentCorrect": 14,
-  "n": 14
+  "n": 14,
+  "options": [
+   "34792ba567d7",
+   "27d42e22a931",
+   "0c09c5e226c8",
+   "bff7dd50f4b6"
+  ]
  },
  {
   "item": 64,
   "dimensionality": 6,
   "percentCorrect": 36,
-  "n": 11
+  "n": 11,
+  "options": [
+   "d13ef8dcf5ba",
+   "dcbd39222c49",
+   "9544cc21f449",
+   "d6f9c2dd6e69"
+  ]
  },
  {
   "item": 65,
   "dimensionality": 2,
   "percentCorrect": 11,
-  "n": 9
+  "n": 9,
+  "options": [
+   "50505b17bf27",
+   "cfa13c525e50",
+   "ac5790f0144b",
+   "0d9b21b16863"
+  ]
  },
  {
   "item": 66,
   "dimensionality": 8,
   "percentCorrect": 22,
-  "n": 9
+  "n": 9,
+  "options": [
+   "ff449cfd59df",
+   "ad2f31b8475a",
+   "94e7649a9d96",
+   "4794460471a1"
+  ]
  },
  {
   "item": 67,
   "dimensionality": 5,
   "percentCorrect": 25,
-  "n": 8
+  "n": 8,
+  "options": [
+   "8b08f90ffc51",
+   "24cc90fd97c7",
+   "cc2d852e62e8",
+   "f948a44daeed"
+  ]
  },
  {
   "item": 68,
   "dimensionality": 1,
   "percentCorrect": 100,
-  "n": 6
+  "n": 6,
+  "options": [
+   "e98d65c659f8",
+   "1f79644fa60d",
+   "3fa31c678b21",
+   "42103f263caa"
+  ]
  },
  {
   "item": 69,
   "dimensionality": 3,
   "percentCorrect": 57,
-  "n": 7
+  "n": 7,
+  "options": [
+   "6800ceac4560",
+   "9937903c5d02",
+   "899656296f40",
+   "9baa104dc013"
+  ]
  },
  {
   "item": 70,
   "dimensionality": 2,
   "percentCorrect": 50,
-  "n": 8
+  "n": 8,
+  "options": [
+   "386fbc95274d",
+   "a5486843204d",
+   "5d24d671ef50",
+   "f18c80f002c4"
+  ]
  },
  {
   "item": 71,
   "dimensionality": 2,
   "percentCorrect": 50,
-  "n": 6
+  "n": 6,
+  "options": [
+   "87026b04c6b2",
+   "c8a35092a93a",
+   "21683a149f24",
+   "c94bcaba4b10"
+  ]
  },
  {
   "item": 72,
   "dimensionality": 4,
   "percentCorrect": 40,
-  "n": 5
+  "n": 5,
+  "options": [
+   "cef0f67c61af",
+   "c2c4b2ac395b",
+   "88e48dc5901f",
+   "138091475119"
+  ]
  },
  {
   "item": 73,
   "dimensionality": 4,
   "percentCorrect": 17,
-  "n": 6
+  "n": 6,
+  "options": [
+   "e66ad6b66997",
+   "ad937980d4d0",
+   "29de54b5bf63",
+   "19e42899801c"
+  ]
  },
  {
   "item": 74,
   "dimensionality": 5,
   "percentCorrect": 50,
-  "n": 4
+  "n": 4,
+  "options": [
+   "c79853a9d6f2",
+   "d14bab380466",
+   "7cecdd6f47c0",
+   "57474c5e634a"
+  ]
  },
  {
   "item": 75,
   "dimensionality": 6,
   "percentCorrect": 50,
-  "n": 6
+  "n": 6,
+  "options": [
+   "05465b30a3bd",
+   "f53054586fce",
+   "da39bca6c94c",
+   "d6c884ae7c2e"
+  ]
  },
  {
   "item": 76,
   "dimensionality": 5,
   "percentCorrect": 75,
-  "n": 4
+  "n": 4,
+  "options": [
+   "7156d98192ae",
+   "e4de73538931",
+   "cd5caedf144a",
+   "d743f1c6a2c3"
+  ]
  },
  {
   "item": 77,
   "dimensionality": 3,
   "percentCorrect": 33,
-  "n": 3
+  "n": 3,
+  "options": [
+   "4ca3836c0d60",
+   "49deb83e836b",
+   "5af0937bfbde",
+   "bf43fd6a9c94"
+  ]
  },
  {
   "item": 78,
   "dimensionality": 7,
   "percentCorrect": 25,
-  "n": 4
+  "n": 4,
+  "options": [
+   "7e76cce31434",
+   "df09d9756d6c",
+   "5b6f6789cc52",
+   "c0b05b711654"
+  ]
  },
  {
   "item": 79,
   "dimensionality": 4,
   "percentCorrect": 0,
-  "n": 5
+  "n": 5,
+  "options": [
+   "ac183db65309",
+   "7b9a40f1d504",
+   "7f57ebe9d037",
+   "4e6309e7f6ad"
+  ]
  },
  {
   "item": 80,
   "dimensionality": 4,
   "percentCorrect": 33,
-  "n": 3
+  "n": 3,
+  "options": [
+   "fd0a73068e74",
+   "080201615cb2",
+   "6871754693d5",
+   "ef65810f323d"
+  ]
  }
 ]

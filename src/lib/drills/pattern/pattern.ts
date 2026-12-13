@@ -1,6 +1,8 @@
 /**
  * Pattern = matrix reasoning with MaRs-IB items (Chierchia et al. 2019, https://osf.io/g96f4/,
- * CC BY-NC 3.0). Images live in public/marsib/<item>/; T1 is always the correct answer.
+ * CC BY-NC 3.0). Images live in public/marsib/<item>/: M.jpeg is the matrix, and the 4 options have opaque
+ * names (listed in marsib.json as `options`, in MaRs-IB order T1–T4), so the page never shows which one is
+ * correct. Option 1 (MaRs-IB's T1) is always the correct answer.
  * Levels come from the published dimensionality score (a difficulty predictor).
  */
 import { createRng, shuffle, type Rng } from "@/lib/random";
@@ -11,6 +13,8 @@ export interface MarsibItem {
   dimensionality: number;
   percentCorrect: number | null;
   n: number;
+  /** Image names of options 1–4 (MaRs-IB T1–T4). */
+  options: string[];
 }
 export type OptionId = 1 | 2 | 3 | 4;
 export type PatternParams = { options: number };
@@ -42,7 +46,7 @@ export function trainingPool(level: number): number[] {
   return itemsAtLevel(level).filter((i) => !BASELINE_ITEMS.includes(i) && i !== PRACTICE_ITEM);
 }
 
-/** The 4 options in display order (T1 is correct). */
+/** The 4 options in display order (option 1 is correct). */
 export function optionOrder(rng: Rng): OptionId[] {
   return shuffle(rng, [1, 2, 3, 4] as OptionId[]);
 }
@@ -56,5 +60,8 @@ export function baselineSet(): { item: number; order: OptionId[] }[] {
 }
 
 export function imageUrl(item: number, part: "M" | OptionId): string {
-  return `/marsib/${item}/${part === "M" ? "M" : `T${part}`}.jpeg`;
+  if (part === "M") return `/marsib/${item}/M.jpeg`;
+  const it = byItem.get(item);
+  if (!it) throw new Error(`Unknown MaRs-IB item ${item}`);
+  return `/marsib/${item}/${it.options[part - 1]}.jpeg`;
 }

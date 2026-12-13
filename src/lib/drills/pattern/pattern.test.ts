@@ -3,6 +3,8 @@ import {
   BASELINE_ITEMS, MARSIB_ITEMS, MARSIB_LEVELS, PRACTICE_ITEM, baselineSet, imageUrl, levelOf, optionOrder, trainingPool,
 } from "./pattern";
 import { createRng } from "@/lib/random";
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
 
 test("all 80 MaRs-IB items are present, each with a level 1–6", () => {
   expect(MARSIB_ITEMS).toHaveLength(80);
@@ -49,7 +51,19 @@ test("baseline set is the same every time", () => {
   expect(baselineSet().map((b) => b.item)).toEqual(BASELINE_ITEMS);
 });
 
-test("image URLs", () => {
+test("image URLs: the matrix is M, options use opaque names that do not reveal the answer", () => {
   expect(imageUrl(10, "M")).toBe("/marsib/10/M.jpeg");
-  expect(imageUrl(10, 1)).toBe("/marsib/10/T1.jpeg");
+  for (const it of MARSIB_ITEMS) {
+    const urls = ([1, 2, 3, 4] as const).map((o) => imageUrl(it.item, o));
+    expect(new Set(urls).size).toBe(4);
+    for (const u of urls) expect(u).toMatch(new RegExp(`^/marsib/${it.item}/[0-9a-f]{12}\\.jpeg$`));
+  }
+});
+
+test("every image file exists, and no T1–T4 file is left that would give the answer away", () => {
+  const dir = path.join(process.cwd(), "public");
+  for (const it of MARSIB_ITEMS) {
+    for (const part of ["M", 1, 2, 3, 4] as const) expect(existsSync(path.join(dir, imageUrl(it.item, part)))).toBe(true);
+    expect(readdirSync(path.join(dir, "marsib", String(it.item))).filter((f) => /^T\d/.test(f))).toEqual([]);
+  }
 });
