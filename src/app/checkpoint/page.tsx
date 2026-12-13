@@ -16,11 +16,22 @@ import type { TestResult } from "@/lib/db/types";
 export default function CheckpointPage() {
   const { data: results, error, reload } = useLoad(() => getTestResults(createClient()));
   const [finishedNumber, setFinishedNumber] = useState<number | null>(null);
+  /**
+   * The results from before the last test was saved. The report waits until the reload replaces them,
+   * so it never shows "—" for the test that was just taken.
+   */
+  const [staleResults, setStaleResults] = useState<unknown>(null);
 
   if (error) return <Page title="Checkpoint"><ErrorText>{error}</ErrorText></Page>;
   if (!results) return <Page title="Checkpoint"><Loading /></Page>;
 
-  if (finishedNumber !== null) return <Page title={`Checkpoint ${finishedNumber}`}><Report results={results} number={finishedNumber} /></Page>;
+  if (finishedNumber !== null) {
+    return (
+      <Page title={`Checkpoint ${finishedNumber}`}>
+        {results === staleResults ? <Loading /> : <Report results={results} number={finishedNumber} />}
+      </Page>
+    );
+  }
 
   const status = batteryStatus(results, new Date());
   if (!status.baselineComplete) {
@@ -44,7 +55,7 @@ export default function CheckpointPage() {
         kind="checkpoint"
         checkpointNumber={number}
         done={status.activeCheckpoint?.done ?? []}
-        onComplete={() => { setFinishedNumber(number); reload(); }}
+        onComplete={() => { setStaleResults(results); setFinishedNumber(number); reload(); }}
       />
     </Page>
   );
