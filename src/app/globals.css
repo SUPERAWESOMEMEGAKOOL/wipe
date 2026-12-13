@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  /* An off-white page, so white cards and boxes stand out on it. */
+  --background: #ebebea;
   --foreground: #171717;
 }
 

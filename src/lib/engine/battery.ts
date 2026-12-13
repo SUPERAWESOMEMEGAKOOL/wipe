@@ -29,8 +29,14 @@ export function batteryStatus(results: TestResult[], now: Date): BatteryStatus {
   for (const n of checkpointNumbers) {
     const rows = checkpoints.filter((r) => r.checkpointNumber === n);
     const done = DRILL_ORDER.filter((d) => rows.some((r) => r.drillId === d));
-    if (done.length === DRILL_ORDER.length) lastBatteryAt = latest(rows);
-    else activeCheckpoint = { number: n, done };
+    // A checkpoint repeats the drills that had a baseline when it started. A drill added later
+    // (Typing, 2026-12-13) does not turn checkpoints finished before it into unfinished ones.
+    const started = rows.reduce((a, r) => (r.takenAt < a ? r.takenAt : a), rows[0].takenAt);
+    const required = DRILL_ORDER.filter((d) => baseline.some((r) => r.drillId === d && r.takenAt <= started));
+    if (required.every((d) => done.includes(d))) {
+      const at = latest(rows);
+      if (lastBatteryAt === null || at > lastBatteryAt) lastBatteryAt = at;
+    } else activeCheckpoint = { number: n, done };
   }
 
   const due = baselineComplete && (activeCheckpoint !== null || (lastBatteryAt !== null && checkpointDue(new Date(lastBatteryAt), now)));

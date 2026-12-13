@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { loadStats } from "@/lib/db/load";
-import { DRILLS } from "@/lib/drills/registry";
+import { DRILLS, SKILL_LABEL } from "@/lib/drills/registry";
 import { batteryStatus } from "@/lib/engine/battery";
 import { buildStats } from "@/lib/engine/stats";
 import { useLoad } from "@/lib/use-load";
@@ -11,7 +11,6 @@ import { Sparkline } from "@/components/drill/Sparkline";
 import { StatsSummary } from "@/components/stats/StatsSummary";
 import { Card, ErrorText, Label, LinkButton, Loading, Muted, Page } from "@/components/ui";
 
-const SKILL_LABEL = { memory: "Memory", thinking: "Thinking", language: "Language", reaction: "Reaction time", arithmetic: "Arithmetic" } as const;
 const load = () => loadStats(createClient());
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });

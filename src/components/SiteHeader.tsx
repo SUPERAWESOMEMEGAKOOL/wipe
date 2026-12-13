@@ -2,22 +2,31 @@
 
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { getTestResults } from "@/lib/db/queries";
+import { getRunDrillsSince, getTestResults } from "@/lib/db/queries";
 import type { TestResult } from "@/lib/db/types";
 import { batteryStatus } from "@/lib/engine/battery";
+import { startOfToday } from "@/lib/engine/today-fill";
 import { useLoad } from "@/lib/use-load";
 import { SiteMenu, type MenuItem } from "@/components/home/SiteMenu";
 
-/** Signed in (from the stored session, no network request) and, if so, the test results. */
-export async function loadHome(): Promise<{ signedIn: boolean; results: TestResult[] | null }> {
+/** Signed in (from the stored session, no network request) and, if so, the test results and today's rounds. */
+export interface HomeData {
+  signedIn: boolean;
+  results: TestResult[] | null;
+  /** Today's training rounds (drill and start time); tests are in `results`. */
+  runsToday: { drillId: string; at: string }[];
+}
+
+export async function loadHome(): Promise<HomeData> {
   const sb = createClient();
   const { data } = await sb.auth.getSession();
-  if (!data.session) return { signedIn: false, results: null };
-  return { signedIn: true, results: await getTestResults(sb) };
+  if (!data.session) return { signedIn: false, results: null, runsToday: [] };
+  const [results, runsToday] = await Promise.all([getTestResults(sb), getRunDrillsSince(sb, startOfToday(new Date()))]);
+  return { signedIn: true, results, runsToday };
 }
 
 /** The menu's links: what a signed-out visitor can do, or the signed-in pages (with what is waiting). */
-export function menuItems(data: { signedIn: boolean; results: TestResult[] | null } | null): MenuItem[] {
+export function menuItems(data: Pick<HomeData, "signedIn" | "results"> | null): MenuItem[] {
   if (data && !data.signedIn) {
     return [
       { href: "/login", label: "Log in" },

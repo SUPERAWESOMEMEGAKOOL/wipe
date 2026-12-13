@@ -29,7 +29,7 @@ test("reads every standard run in pages of 1000, past Supabase's row limit", asy
   const runs = await getStandardRuns(sb);
   expect(ranges).toEqual([[0, 999], [1000, 1999], [2000, 2999]]);
   expect(DRILL_ORDER.reduce((n, d) => n + runs[d].length, 0)).toBe(2345);
-  expect(runs.chain.slice(0, 2).map((r) => r.score)).toEqual([0, 5]);
+  expect(runs.chain.slice(0, 2).map((r) => r.score)).toEqual([0, DRILL_ORDER.length]);
   expect(runs.chain.every((r) => r.trials.length === 0)).toBe(true);
 });
 

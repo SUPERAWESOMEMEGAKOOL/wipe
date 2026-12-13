@@ -65,6 +65,6 @@ const tr = (p: Partial<TestResult>): TestResult => ({
 
 test("baseline finished at its last test, or null while unfinished", () => {
   const results = DRILL_ORDER.map((d, i) => tr({ drillId: d, takenAt: `2026-01-0${i + 1}T10:00:00Z` }));
-  expect(baselineFinishedAt(results)).toEqual(new Date("2026-01-05T10:00:00Z"));
+  expect(baselineFinishedAt(results)).toEqual(new Date("2026-01-06T10:00:00Z"));
   expect(baselineFinishedAt(results.slice(1))).toBeNull();
 });

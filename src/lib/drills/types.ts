@@ -1,5 +1,5 @@
-export type Skill = "memory" | "thinking" | "language" | "reaction" | "arithmetic";
-export type DrillId = "chain" | "pattern" | "word-burst" | "snap" | "sprint";
+export type Skill = "memory" | "thinking" | "language" | "reaction" | "arithmetic" | "typing";
+export type DrillId = "chain" | "pattern" | "word-burst" | "snap" | "sprint" | "typing";
 export type DrillKind = "staircase" | "timed";
 export type DrillMode = "practice" | "baseline" | "training" | "standard";
 

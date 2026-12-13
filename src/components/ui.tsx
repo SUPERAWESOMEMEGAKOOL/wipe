@@ -13,7 +13,7 @@ const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outli
 /** narrow: a slimmer column, for short forms (log in, sign up). */
 export function Page({ title, label, narrow, children }: { title?: string; label?: string; narrow?: boolean; children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-white text-gray-900">
+    <div className="flex min-h-dvh flex-col text-gray-900">
       <SiteHeader />
       <main className={`mx-auto flex w-full ${narrow ? "max-w-sm" : "max-w-xl"} flex-1 flex-col gap-6 px-5 pb-16 pt-2 md:pt-6`}>
         {(title || label) && (

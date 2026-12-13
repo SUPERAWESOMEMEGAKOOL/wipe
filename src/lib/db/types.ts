@@ -49,6 +49,8 @@ export interface Settings {
   weeklyRecap: boolean;
   /** When the weekly look back was last shown (ISO), or null. */
   recapShownAt: string | null;
+  /** Tests whose practice try has been done: their practice option is no longer offered. */
+  practiced: DrillId[];
 }
 export interface Profile {
   id: string;

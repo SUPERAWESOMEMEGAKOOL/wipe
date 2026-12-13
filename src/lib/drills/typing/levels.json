@@ -1,0 +1,21 @@
+{
+  "standardLevel": 3,
+  "startFromBaseline": [
+    { "atLeast": 0, "level": 1 },
+    { "atLeast": 25, "level": 2 },
+    { "atLeast": 40, "level": 3 },
+    { "atLeast": 55, "level": 4 },
+    { "atLeast": 70, "level": 5 },
+    { "atLeast": 85, "level": 6 }
+  ],
+  "levels": [
+    { "level": 1, "pool": 100, "seconds": 30 },
+    { "level": 2, "pool": 200, "seconds": 30 },
+    { "level": 3, "pool": 200, "seconds": 60 },
+    { "level": 4, "pool": 500, "seconds": 60 },
+    { "level": 5, "pool": 1000, "seconds": 60 },
+    { "level": 6, "pool": 2000, "seconds": 60 },
+    { "level": 7, "pool": 2809, "seconds": 60 },
+    { "level": 8, "pool": 2809, "seconds": 120 }
+  ]
+}

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { getDrillRuns, getSkillStates, getTestResults, upsertSkillState } from "@/lib/db/queries";
+import { getDrillRuns, getProfile, getSkillStates, getTestResults, markPracticed, upsertSkillState } from "@/lib/db/queries";
 import { ensureSkillStates } from "@/lib/db/setup";
 import { newRunId, recordRun, type RecordedRun } from "@/lib/db/record-run";
-import { DRILLS } from "@/lib/drills/registry";
+import { DRILLS, SKILL_LABEL } from "@/lib/drills/registry";
 import { formatScore } from "@/components/drill/format";
 import type { DrillId, DrillMode, DrillResult } from "@/lib/drills/types";
 import { batteryStatus, dayOneScores } from "@/lib/engine/battery";
@@ -15,17 +15,20 @@ import { ResultsScreen } from "@/components/drill/ResultsScreen";
 import { Sparkline } from "@/components/drill/Sparkline";
 import { Button, Card, ErrorText, Label, LinkButton, Loading, Muted, Page } from "@/components/ui";
 
-const SKILL_LABEL = { memory: "Memory", thinking: "Thinking", language: "Language", reaction: "Reaction", arithmetic: "Arithmetic" } as const;
-
 export function FreePlay({ drillId }: { drillId: DrillId }) {
   const def = DRILLS[drillId];
   const { data, error, reload, fresh } = useLoad(async () => {
     const sb = createClient();
-    const [runs, results, loadedStates] = await Promise.all([getDrillRuns(sb, drillId), getTestResults(sb), getSkillStates(sb)]);
+    const [runs, results, loadedStates, profile] = await Promise.all([
+      getDrillRuns(sb, drillId), getTestResults(sb), getSkillStates(sb), getProfile(sb),
+    ]);
     const baselineComplete = batteryStatus(results, new Date()).baselineComplete;
     const dayOne = dayOneScores(results);
     const states = baselineComplete ? await ensureSkillStates(sb, dayOne, loadedStates) : null;
-    return { runs, baselineComplete, state: states?.[drillId] ?? null, dayOne: dayOne[drillId] };
+    return {
+      runs, baselineComplete, state: states?.[drillId] ?? null, dayOne: dayOne[drillId],
+      practiced: profile.settings.practiced.includes(drillId),
+    };
   }, `drill:${drillId}`);
   const [playing, setPlaying] = useState<{ mode: DrillMode; key: number } | null>(null);
   /**
@@ -39,6 +42,8 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   /** A finished run that could not be saved yet, kept so the user can retry. */
   const [unsaved, setUnsaved] = useState<{ result: DrillResult; runId: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  /** Practised during this visit (the saved list catches up on the next load). */
+  const [justPracticed, setJustPracticed] = useState(false);
 
   if (error) return <Page title={def.name}><ErrorText>{error}</ErrorText></Page>;
   if (!data) return <Page title={def.name}><Loading /></Page>;
@@ -73,6 +78,12 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   function onFinish(result: DrillResult) {
     // Unmount the drill before saving, so it cannot finish a second time.
     setPlaying(null);
+    if (result.mode === "practice") {
+      // A practice try is never saved as a run; it only retires the practice option.
+      setJustPracticed(true);
+      markPracticed(createClient(), drillId).catch(() => {});
+      return;
+    }
     return save(result, newRunId());
   }
 
@@ -128,6 +139,10 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
         {/* Wait for fresh data: the level shown at once may be from the last visit. */}
         <Button disabled={!fresh} onClick={() => setPlaying({ mode: "training", key: Date.now() })}>Train</Button>
         <Button variant="secondary" disabled={!fresh} onClick={() => setPlaying({ mode: "standard", key: Date.now() })}>Standard test</Button>
+        {/* Offered until it has been done once. */}
+        {!data.practiced && !justPracticed && (
+          <Button variant="secondary" disabled={!fresh} onClick={() => setPlaying({ mode: "practice", key: Date.now() })}>Practice</Button>
+        )}
       </div>
       <Muted>The standard test uses the same settings as your baseline, so you can compare it with your earlier standard tests.</Muted>
       {(standard.length > 1 || training.length > 1) && (

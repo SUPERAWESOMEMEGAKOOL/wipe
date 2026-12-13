@@ -170,6 +170,7 @@ export const ANCHORS = {
   memory: new Vector3(0.66, -0.2, -0.02), // temporal lobe (hippocampus)
   reaction: new Vector3(-0.2, 0.5, 0.02), // motor strip on top
   arithmetic: new Vector3(0.34, 0.42, -0.42), // parietal lobe
+  typing: new Vector3(0.5, 0.3, 0.12), // hand area of the motor strip, on the side
 } as const;
 
 export type AnchorName = keyof typeof ANCHORS;

@@ -1,11 +1,17 @@
-import type { DrillDef, DrillId, LevelTable } from "./types";
+import type { DrillDef, DrillId, LevelTable, Skill } from "./types";
 import chainLevels from "./chain/levels.json";
 import patternLevels from "./pattern/levels.json";
 import wordBurstLevels from "./word-burst/levels.json";
 import snapLevels from "./snap/levels.json";
 import sprintLevels from "./sprint/levels.json";
+import typingLevels from "./typing/levels.json";
 
-export const DRILL_ORDER: DrillId[] = ["chain", "pattern", "word-burst", "snap", "sprint"];
+/** Also the order of the baseline and checkpoint tests. Typing came later (owner request, 2026-12-13). */
+export const DRILL_ORDER: DrillId[] = ["chain", "pattern", "word-burst", "snap", "sprint", "typing"];
+
+export const SKILL_LABEL: Record<Skill, string> = {
+  memory: "Memory", thinking: "Thinking", language: "Language", reaction: "Reaction", arithmetic: "Arithmetic", typing: "Typing",
+};
 
 export const DRILLS: Record<DrillId, DrillDef> = {
   chain: {
@@ -27,6 +33,10 @@ export const DRILLS: Record<DrillId, DrillDef> = {
   sprint: {
     id: "sprint", skill: "arithmetic", name: "Sprint", kind: "timed",
     higherIsBetter: true, estimatedSeconds: 130, table: sprintLevels as LevelTable,
+  },
+  typing: {
+    id: "typing", skill: "typing", name: "Keys", kind: "timed",
+    higherIsBetter: true, estimatedSeconds: 80, table: typingLevels as LevelTable,
   },
 };
 

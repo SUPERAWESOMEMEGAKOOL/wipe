@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "words": "tsx scripts/build-word-lists.ts",
-    "marsib": "tsx scripts/import-marsib.ts"
+    "marsib": "tsx scripts/import-marsib.ts",
+    "typing-words": "tsx scripts/build-typing-words.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

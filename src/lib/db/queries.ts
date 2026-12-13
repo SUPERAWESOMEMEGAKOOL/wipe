@@ -7,9 +7,15 @@ import type { LevelHistory } from "@/lib/engine/level-history";
 import { drillResultToRow, isUniqueViolation, rowToDrillResult, rowToSkillState, rowToTestResult, skillStateToRow } from "./mappers";
 import type { DrillRunRow, Profile, SaveOutcome, Settings, SkillStateRow, TestResult, TestResultRow } from "./types";
 
+const isDrillId = (v: unknown): v is DrillId => typeof v === "string" && (DRILL_ORDER as string[]).includes(v);
+
 /** All database access goes through this file. RLS limits every query to the signed-in user. */
 
-function fail(what: string, error: { message: string }): never {
+function fail(what: string, error: { message: string; code?: string }): never {
+  // A drill the database does not know yet (e.g. Typing before migration 0003 is applied).
+  if (error.code === "23514" && error.message.includes("drill_id_check")) {
+    throw new Error(`Could not ${what}: the database needs an update. Run supabase/migrations/0003_typing_drill.sql in Supabase → SQL Editor.`);
+  }
   throw new Error(`Could not ${what}: ${error.message}`);
 }
 
@@ -29,6 +35,7 @@ export async function getProfile(sb: SupabaseClient): Promise<Profile> {
       sessionLength: s.sessionLength ?? "normal",
       weeklyRecap: s.weeklyRecap ?? true,
       recapShownAt: typeof s.recapShownAt === "string" ? s.recapShownAt : null,
+      practiced: Array.isArray(s.practiced) ? s.practiced.filter(isDrillId) : [],
     },
   };
 }
@@ -39,6 +46,17 @@ export async function updateSettings(sb: SupabaseClient, patch: Partial<Settings
   if (error) fail("load your settings", error);
   const { error: saveError } = await sb.from("profiles").update({ settings: { ...(data.settings ?? {}), ...patch } }).eq("id", data.id);
   if (saveError) fail("save your settings", saveError);
+}
+
+/** Notes that this test's practice try is done, so it is not offered again (on every device). */
+export async function markPracticed(sb: SupabaseClient, drillId: DrillId): Promise<void> {
+  const { data, error } = await sb.from("profiles").select("id, settings").single();
+  if (error) fail("save your practice", error);
+  const settings = data.settings ?? {};
+  const practiced: unknown[] = Array.isArray(settings.practiced) ? settings.practiced : [];
+  if (practiced.includes(drillId)) return;
+  const { error: saveError } = await sb.from("profiles").update({ settings: { ...settings, practiced: [...practiced, drillId] } }).eq("id", data.id);
+  if (saveError) fail("save your practice", saveError);
 }
 
 export async function getTestResults(sb: SupabaseClient): Promise<TestResult[]> {
@@ -155,6 +173,13 @@ export async function countRunsSince(sb: SupabaseClient, since: Date): Promise<n
   const { count, error } = await sb.from("drill_runs").select("id", { count: "exact", head: true }).gte("started_at", since.toISOString());
   if (error) fail("count your rounds", error);
   return count ?? 0;
+}
+
+/** Which drill each run since `since` was, and when it started (for the home brain's fill). */
+export async function getRunDrillsSince(sb: SupabaseClient, since: Date): Promise<{ drillId: string; at: string }[]> {
+  const { data, error } = await sb.from("drill_runs").select("drill_id, started_at").gte("started_at", since.toISOString());
+  if (error) fail("load today's rounds", error);
+  return (data ?? []).map((r) => ({ drillId: r.drill_id as string, at: r.started_at as string }));
 }
 
 /** Most recent runs of one drill, oldest first. */

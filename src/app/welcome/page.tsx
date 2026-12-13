@@ -8,11 +8,11 @@ import { Button, LinkButton, Page } from "@/components/ui";
 const SCREENS = [
   {
     title: "Wipe",
-    body: "Short daily training for five skills: memory, thinking, language, reaction time and mental arithmetic. One screen, one task, an instant score.",
+    body: "Short daily training for six skills: memory, thinking, language, reaction time, mental arithmetic and typing. One screen, one task, an instant score.",
   },
   {
     title: "How it works",
-    body: "First, a baseline test of about 10 minutes. That is your Day One. Then short daily sessions that adjust to you. Every 4 weeks, a checkpoint shows how you compare with Day One.",
+    body: "First, a baseline test of about 12 minutes. That is your Day One. Then short daily sessions that adjust to you. Every 4 weeks, a checkpoint shows how you compare with Day One.",
   },
   {
     title: "The only person you compete with is you",

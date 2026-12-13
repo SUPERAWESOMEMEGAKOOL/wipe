@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { batteryStatus, dayOneScores, standardScores } from "./battery";
 import type { TestResult } from "@/lib/db/types";
 import type { DrillResult } from "@/lib/drills/types";
@@ -16,9 +16,9 @@ test("baseline in progress", () => {
 
 test("complete baseline: checkpoint due 28 days after the last baseline drill", () => {
   expect(batteryStatus(fullBaseline, new Date("2026-02-01T00:00:00Z"))).toMatchObject({
-    baselineComplete: true, lastBatteryAt: "2026-01-05T10:00:00Z", checkpointDue: false, activeCheckpoint: null,
+    baselineComplete: true, lastBatteryAt: "2026-01-06T10:00:00Z", checkpointDue: false, activeCheckpoint: null,
   });
-  expect(batteryStatus(fullBaseline, new Date("2026-02-02T10:00:00Z")).checkpointDue).toBe(true);
+  expect(batteryStatus(fullBaseline, new Date("2026-02-03T10:00:00Z")).checkpointDue).toBe(true);
 });
 
 test("checkpoint in progress is continued, not restarted", () => {
@@ -58,4 +58,30 @@ test("last standard-settings time is the latest baseline, checkpoint or standard
   const cp = tr({ kind: "checkpoint", checkpointNumber: 1, drillId: "sprint", takenAt: "2026-02-01T10:00:00Z" });
   expect(lastStandardAt("sprint", [...baseline, cp], [])?.toISOString()).toBe("2026-02-01T10:00:00.000Z");
   expect(lastStandardAt("chain", baseline, [])).toBeNull();
+});
+
+describe("a drill added later (Typing)", () => {
+  const FIVE = DRILL_ORDER.filter((d) => d !== "typing");
+  const oldBaseline = FIVE.map((d) => tr({ drillId: d, takenAt: "2026-01-01T10:00:00Z" }));
+  const oldCheckpoint = FIVE.map((d) => tr({ kind: "checkpoint", checkpointNumber: 1, drillId: d, takenAt: "2026-02-01T10:00:00Z" }));
+  const typingBaseline = tr({ drillId: "typing", takenAt: "2026-02-20T10:00:00Z" });
+
+  test("an existing user's baseline is not complete until they take the typing test", () => {
+    const s = batteryStatus([...oldBaseline, ...oldCheckpoint], new Date("2026-02-15T00:00:00Z"));
+    expect(s).toMatchObject({ baselineComplete: false, baselineDone: FIVE, checkpointDue: false });
+  });
+
+  test("checkpoints finished before typing existed stay finished; the 28 days count from the typing test", () => {
+    const s = batteryStatus([...oldBaseline, ...oldCheckpoint, typingBaseline], new Date("2026-03-01T00:00:00Z"));
+    expect(s).toMatchObject({ baselineComplete: true, activeCheckpoint: null, checkpointNumbers: [1], lastBatteryAt: "2026-02-20T10:00:00Z", checkpointDue: false });
+    expect(batteryStatus([...oldBaseline, ...oldCheckpoint, typingBaseline], new Date("2026-03-21T00:00:00Z")).checkpointDue).toBe(true);
+  });
+
+  test("a checkpoint started after the typing baseline needs typing too", () => {
+    const cp2 = FIVE.map((d) => tr({ kind: "checkpoint", checkpointNumber: 2, drillId: d, takenAt: "2026-03-25T10:00:00Z" }));
+    const s = batteryStatus([...oldBaseline, ...oldCheckpoint, typingBaseline, ...cp2], new Date("2026-03-26T00:00:00Z"));
+    expect(s.activeCheckpoint).toEqual({ number: 2, done: FIVE });
+    const finished = [...oldBaseline, ...oldCheckpoint, typingBaseline, ...cp2, tr({ kind: "checkpoint", checkpointNumber: 2, drillId: "typing", takenAt: "2026-03-25T10:05:00Z" })];
+    expect(batteryStatus(finished, new Date("2026-03-26T00:00:00Z"))).toMatchObject({ activeCheckpoint: null, lastBatteryAt: "2026-03-25T10:05:00Z" });
+  });
 });

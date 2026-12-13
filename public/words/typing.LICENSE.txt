@@ -1,0 +1,9 @@
+typing.txt: the 2,809 words of the New General Service List (NGSL) 1.2, most common first
+(by the list's own frequency rank, "SFI Rank"). Only the words and their order are kept.
+
+Source: New General Service List by Browne, C., Culligan, B., and Phillips, J.
+https://www.newgeneralservicelist.com (downloaded from https://www.newgeneralservicelist.com/s/NGSL_12_stats.csv)
+Licence: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+Changes: kept only the word and its rank; lower-cased; one word per line.
+This file (typing.txt) is shared under the same licence.

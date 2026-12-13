@@ -75,6 +75,11 @@ test("a database without migration 0002 gives an error that says what to run", a
   await expect(record(db.sb)).rejects.toThrow("0002_record_drill_run.sql");
 });
 
+test("a database without migration 0003 says what to run when saving a Typing run", async () => {
+  const db = fakeDb([{ error: { code: "23514", message: 'new row for relation "drill_runs" violates check constraint "drill_runs_drill_id_check"' } }]);
+  await expect(record(db.sb)).rejects.toThrow("0003_typing_drill.sql");
+});
+
 import { newRunId } from "./record-run";
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

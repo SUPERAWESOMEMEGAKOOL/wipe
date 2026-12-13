@@ -4,6 +4,7 @@ import { ChainDrill } from "./ChainDrill";
 import { PatternDrill } from "./PatternDrill";
 import { SnapDrill } from "./SnapDrill";
 import { SprintDrill } from "./SprintDrill";
+import { TypingDrill } from "./TypingDrill";
 import { WordBurstDrill } from "./WordBurstDrill";
 
 export const DRILL_COMPONENTS: Record<DrillId, ComponentType<DrillProps>> = {
@@ -12,4 +13,5 @@ export const DRILL_COMPONENTS: Record<DrillId, ComponentType<DrillProps>> = {
   "word-burst": WordBurstDrill,
   snap: SnapDrill,
   sprint: SprintDrill,
+  typing: TypingDrill,
 };

@@ -16,12 +16,13 @@ export interface SkillBox {
  * the brain). Boxes keep still; only the lines move with the brain.
  */
 const PLACE: Record<AnchorName, { cls: string; from: [number, number] }> = {
-  thinking: { cls: "left-[4%] top-[14%] md:left-[24%] md:top-[18%]", from: [40, 30] },
-  reaction: { cls: "right-[4%] top-[14%] md:right-[24%] md:top-[18%]", from: [-40, 30] },
-  memory: { cls: "left-[4%] top-[64%] md:left-[18%] md:top-[56%]", from: [50, -10] },
-  arithmetic: { cls: "right-[4%] top-[64%] md:right-[18%] md:top-[56%]", from: [-50, -10] },
-  // Centred with margins, not a transform: the slide-out animation uses `translate`.
-  language: { cls: "inset-x-0 mx-auto w-fit bottom-[6%] md:bottom-[10%]", from: [0, -40] },
+  // Three a side on wide screens; rows of two on narrow ones.
+  thinking: { cls: "left-[4%] top-[10%] md:left-[22%] md:top-[14%]", from: [40, 30] },
+  reaction: { cls: "right-[4%] top-[10%] md:right-[22%] md:top-[14%]", from: [-40, 30] },
+  memory: { cls: "left-[4%] top-[62%] md:left-[14%] md:top-[42%]", from: [50, 0] },
+  arithmetic: { cls: "right-[4%] top-[62%] md:right-[14%] md:top-[42%]", from: [-50, 0] },
+  language: { cls: "left-[4%] bottom-[4%] md:left-[22%] md:bottom-[12%]", from: [40, -30] },
+  typing: { cls: "right-[4%] bottom-[4%] md:right-[22%] md:bottom-[12%]", from: [-40, -30] },
 };
 
 /** Hover area around the boxes and the lines (pixels), and how long to wait before closing. */
@@ -36,10 +37,12 @@ function distanceToSegment(x: number, y: number, g: { ax: number; ay: number; ex
   return Math.hypot(x - (g.ax + t * dx), y - (g.ay + t * dy));
 }
 
-export function BrainStage({ skills }: { skills: SkillBox[] }) {
+/** `fill`: how full the brain is (0–1), from the drills done today. */
+export function BrainStage({ skills, fill = 0 }: { skills: SkillBox[]; fill?: number }) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<BrainScene | null>(null);
+  const fillRef = useRef(fill);
   const boxes = useRef<Partial<Record<AnchorName, HTMLElement | null>>>({});
   const lines = useRef<Partial<Record<AnchorName, SVGLineElement | null>>>({});
   const dots = useRef<Partial<Record<AnchorName, SVGCircleElement | null>>>({});
@@ -83,6 +86,7 @@ export function BrainStage({ skills }: { skills: SkillBox[] }) {
             }
           },
         });
+        scene.current.setFill(fillRef.current);
         setReady(true);
       } catch {
         setFailed(true); // no WebGL: show the boxes without the brain
@@ -109,6 +113,7 @@ export function BrainStage({ skills }: { skills: SkillBox[] }) {
   }, []);
 
   useEffect(() => { scene.current?.setFocused(open); }, [open]);
+  useEffect(() => { fillRef.current = fill; scene.current?.setFill(fill); }, [fill]);
 
   useEffect(() => {
     if (!open) return;

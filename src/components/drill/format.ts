@@ -8,6 +8,7 @@ export function formatScore(drillId: DrillId, score: number): string {
     case "pattern": return `${score}`;
     case "word-burst": return `${score} words`;
     case "sprint": return `${score} correct`;
+    case "typing": return `${Math.round(score)} wpm`;
   }
 }
 
