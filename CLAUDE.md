@@ -96,10 +96,10 @@ Refs: [Zetamac settings and score bands](https://quantvault.org/zetamac-practice
 ## 4. Baseline test (onboarding)
 
 - One **standardised** short test per skill, with fixed parameters (not adaptive in difficulty, though span tests naturally grow until failure):
-  - Memory → Chain (until 2 misses at the same length) + Number Hold
-  - Thinking → Pattern (fixed set of ~12 items)
+  - Memory → Chain (until the first miss; changed by the owner in v1.1) + Number Hold
+  - Thinking → Pattern (fixed set of 12 MaRs-IB items, 30 s each; owner rule: use only established, openly licensed tests, never self-made items)
   - Language → Word Burst (60 s) + Word Match (fixed set)
-  - Reaction → Snap (5–10 trials, median)
+  - Reaction → Snap (5 trials, median; full screen, press to start each try, like Human Benchmark)
   - Arithmetic → Sprint at Zetamac defaults, **120 s**
 - Total ≈ 10–12 minutes. Allow pausing between skills.
 - Store the raw results permanently as **Day One**. Never overwrite them. Checkpoints are stored separately.

@@ -12,6 +12,7 @@ Wipe shows how you improve on Wipe's own tests ("You've improved X% on Wipe's te
 - **Baseline test (Day One).** One standard test per skill, with a practice try before each one. You can take a break between skills. Baseline results can never be changed.
 - **Five drills.** Chain (memory), Pattern (thinking), Word Burst (language), Snap (reaction time) and Sprint (arithmetic, Zetamac-style).
 - **Adaptive training.** Levels are data files. Chain and Pattern use a 3-up/1-down staircase. Word Burst, Snap and Sprint change level between runs. A session planner builds a 6- or 12-minute session each day.
+- **Tests give no right/wrong messages.** You see your score only at the end. Chain stops at your first mistake. Pattern uses published MaRs-IB puzzles with up to 30 seconds per puzzle in the test. Word Burst sends a word by itself when you finish typing it and counts all forms of a word (walk, walks, walked) once. Snap works like Human Benchmark: full screen, and you press to start each try.
 - **Progress.** Results screen with PB and "vs Day One", a profile per skill, and a checkpoint every 28 days that repeats the baseline test.
 
 ## Tech stack
@@ -37,7 +38,8 @@ Next.js (App Router) · React · TypeScript · Tailwind CSS · Supabase (Auth + 
 | `npm test` | Run the unit tests (Vitest) |
 | `npm run lint` | Check the code with ESLint |
 | `npm run build` | Make a production build |
-| `npm run words` | Download the ENABLE word list again into `public/words/` |
+| `npm run words` | Download the ENABLE word list and the AGID word forms again into `public/words/` |
+| `npm run marsib` | Download the MaRs-IB puzzle images again into `public/marsib/` |
 
 ## Project structure
 
@@ -57,3 +59,7 @@ All rules (scoring, levels, planner) are plain TypeScript in `src/lib/` with tes
 ## Credits
 
 Word Burst checks words against the **ENABLE** word list (Enhanced North American Benchmark Lexicon), which is in the public domain.
+
+Word Burst merges forms of the same word with **AGID** (Automatically Generated Inflection Database), Copyright 2000-2016 by Kevin Atkinson. The full copyright and permission notices are in [`public/words/AGID-LICENSE.txt`](public/words/AGID-LICENSE.txt).
+
+Pattern uses the **Matrix Reasoning Item Bank (MaRs-IB)**: Chierchia, G., Fuhrmann, D., Knoll, L. J., Pi-Sunyer, B. P., Sakhardande, A. L., & Blakemore, S.-J. (2019). The matrix reasoning item bank (MaRs-IB): novel, open-access abstract reasoning items for adolescents and adults. *Royal Society Open Science*, 6(10), 190232. https://doi.org/10.1098/rsos.190232. Items from https://osf.io/g96f4/, licensed under [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) (see [`public/marsib/LICENSE.txt`](public/marsib/LICENSE.txt)). **Non-commercial use only:** if Wipe is ever sold or monetised, the Pattern puzzles must be replaced or licensed. MaRs-IB is not an IQ test, and Wipe does not use it as one.
