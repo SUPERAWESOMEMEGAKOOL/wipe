@@ -14,24 +14,33 @@ import { ResultsScreen } from "@/components/drill/ResultsScreen";
 import { formatScore } from "@/components/drill/format";
 import { Button, ErrorText, LinkButton } from "@/components/ui";
 
-/** Runs today's planned drills one by one, saving each run. Ends with a summary — no endless loop. */
-export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne }: {
+/** A round of the session that is finished, for the end-of-session summary. */
+export type DoneRound = { drillId: DrillId; score: number; level: number; standard: boolean };
+export const doneRound = (r: DrillResult): DoneRound =>
+  ({ drillId: r.drillId, score: r.score, level: r.levelStart, standard: r.mode === "standard" });
+
+/**
+ * Runs today's planned drills one by one, saving each run. Ends with a summary — no endless loop.
+ * A session picked up again after a refresh starts at startIndex, with the rounds already saved.
+ */
+export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne, startIndex = 0, alreadyDone = [] }: {
   sessionId: string;
   plan: PlannedDrill[];
   initialStates: Record<DrillId, SkillState | null>;
   runs: Record<DrillId, DrillResult[]>;
   dayOne: Record<DrillId, number | null>;
+  startIndex?: number;
+  alreadyDone?: DoneRound[];
 }) {
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(startIndex);
   const [states, setStates] = useState(initialStates);
   const [history, setHistory] = useState(runs);
   const [last, setLast] = useState<{ result: DrillResult; recorded: RecordedRun } | null>(null);
-  const [done, setDone] = useState<{ drillId: DrillId; score: number; level: number; standard: boolean }[]>([]);
+  const [done, setDone] = useState<DoneRound[]>(alreadyDone);
   const [error, setError] = useState("");
   /** A finished run that could not be saved yet. It is kept so the user can retry instead of replaying. */
   const [unsaved, setUnsaved] = useState<{ result: DrillResult; runId: string } | null>(null);
   const [busy, setBusy] = useState(false);
-
 
   async function save(result: DrillResult, runId: string) {
     setBusy(true);
@@ -41,7 +50,7 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne }: 
       setUnsaved(null);
       setStates((s) => ({ ...s, [result.drillId]: recorded.state }));
       setHistory((h) => ({ ...h, [result.drillId]: [...h[result.drillId], result] }));
-      setDone((d) => [...d, { drillId: result.drillId, score: result.score, level: result.levelStart, standard: result.mode === "standard" }]);
+      setDone((d) => [...d, doneRound(result)]);
       setLast({ result, recorded });
     } catch (e) {
       setUnsaved({ result, runId });

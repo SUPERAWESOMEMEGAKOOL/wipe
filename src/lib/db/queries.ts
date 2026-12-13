@@ -62,6 +62,31 @@ export async function createSession(sb: SupabaseClient, planned: PlannedDrill[])
   return data.id;
 }
 
+/** The latest session started at or after `since` that was not finished, or null. */
+export async function getOpenSession(sb: SupabaseClient, since: Date): Promise<{ id: string; plannedDrills: unknown; startedAt: string } | null> {
+  const { data, error } = await sb
+    .from("sessions")
+    .select("id, planned_drills, started_at")
+    .is("completed_at", null)
+    .gte("started_at", since.toISOString())
+    .order("started_at", { ascending: false })
+    .limit(1);
+  if (error) fail("load today's session", error);
+  const row = data?.[0] as { id: string; planned_drills: unknown; started_at: string } | undefined;
+  return row ? { id: row.id, plannedDrills: row.planned_drills, startedAt: row.started_at } : null;
+}
+
+/** Runs saved in one session, oldest first. */
+export async function getSessionRuns(sb: SupabaseClient, sessionId: string): Promise<DrillResult[]> {
+  const { data, error } = await sb
+    .from("drill_runs")
+    .select("session_id, drill_id, mode, level_start, level_end, score, accuracy, median_rt_ms, at_standard_settings, ended_early, trials, started_at, duration_ms")
+    .eq("session_id", sessionId)
+    .order("started_at", { ascending: true });
+  if (error) fail("load today's session", error);
+  return (data as DrillRunRow[]).map(rowToDrillResult);
+}
+
 export async function completeSession(sb: SupabaseClient, id: string): Promise<void> {
   const { error } = await sb.from("sessions").update({ completed_at: new Date().toISOString() }).eq("id", id);
   if (error) fail("finish the session", error);
