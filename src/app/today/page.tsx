@@ -9,7 +9,7 @@ import type { PlannedDrill } from "@/lib/engine/planner";
 import { useLoad } from "@/lib/use-load";
 import { SessionRunner } from "@/components/SessionRunner";
 import { loadToday, type Active } from "./load-today";
-import { Button, ErrorText, LinkButton, Loading, Page } from "@/components/ui";
+import { Actions, Button, ErrorText, LinkButton, Loading, NumberedList, Page } from "@/components/ui";
 
 const roundLabel = (p: PlannedDrill) => `${DRILLS[p.drillId].name}${p.mode === "standard" ? " — weekly standard test" : ""}`;
 
@@ -39,13 +39,13 @@ export default function TodayPage() {
     const r = data.resume;
     return (
       <Page title="Today's training">
-        <p>You have an unfinished session from today: {r.startIndex} of {r.plan.length} rounds done.</p>
-        <ol className="list-decimal pl-6">
-          {r.plan.map((p, i) => <li key={i} className={i < r.startIndex ? "text-gray-500 line-through" : ""}>{roundLabel(p)}</li>)}
-        </ol>
-        <Button disabled={!fresh} onClick={() => setActive(r)}>Continue</Button>
-        <Button variant="secondary" disabled={!fresh} onClick={() => setStartFresh(true)}>Start a new session instead</Button>
-        <LinkButton href="/" variant="secondary">Back</LinkButton>
+        <p className="text-gray-700">You have an unfinished session from today: {r.startIndex} of {r.plan.length} rounds done.</p>
+        <NumberedList items={r.plan.map((p, i) => ({ text: roundLabel(p), done: i < r.startIndex }))} />
+        <Actions>
+          <Button disabled={!fresh} onClick={() => setActive(r)}>Continue</Button>
+          <Button variant="secondary" disabled={!fresh} onClick={() => setStartFresh(true)}>Start a new session instead</Button>
+          <LinkButton href="/" variant="secondary">Back</LinkButton>
+        </Actions>
       </Page>
     );
   }
@@ -53,17 +53,15 @@ export default function TodayPage() {
   const minutes = Math.round(data.plan.reduce((t, p) => t + DRILLS[p.drillId].estimatedSeconds, 0) / 60);
   return (
     <Page title="Today's training">
-      <p>About {minutes} minutes ({data.profile.settings.sessionLength} session):</p>
-      <ol className="list-decimal pl-6">
-        {data.plan.map((p, i) => <li key={i}>{roundLabel(p)}</li>)}
-      </ol>
+      <p className="text-gray-700">About {minutes} minutes · {data.profile.settings.sessionLength} session</p>
+      <NumberedList items={data.plan.map((p) => ({ text: roundLabel(p) }))} />
       <ErrorText>{startError}</ErrorText>
       {/* Waits for fresh data: the plan shown at once may be from the last visit. */}
       <Button disabled={!fresh} onClick={async () => {
         try { setActive({ sessionId: await createSession(createClient(), data.plan), plan: data.plan, startIndex: 0, done: [] }); }
         catch (e) { setStartError((e as Error).message); }
       }}>Start</Button>
-      <LinkButton href="/" variant="secondary">Back</LinkButton>
+      <Actions><LinkButton href="/" variant="secondary">Back</LinkButton></Actions>
     </Page>
   );
 }

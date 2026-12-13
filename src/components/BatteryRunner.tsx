@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { saveTestResult } from "@/lib/db/queries";
 import { DRILL_COMPONENTS } from "@/components/drills";
 import { formatScore } from "@/components/drill/format";
-import { Button, ErrorText, LinkButton } from "@/components/ui";
+import { Button, Card, ErrorText, Label, LinkButton, Muted } from "@/components/ui";
 
 type Stage = "practice" | "test" | "saved";
 
@@ -48,13 +48,24 @@ export function BatteryRunner({ kind, checkpointNumber, done, onComplete }: {
     }
   }
 
-  const progress = <p className="text-sm text-gray-600">Skill {Math.min(finished.length + 1, 5)} of 5</p>;
+  const step = Math.min(finished.length + 1, 5);
+  const progress = (
+    <div className="flex items-center gap-3">
+      <Label>Skill {step} of 5</Label>
+      <div className="flex gap-1" aria-hidden>
+        {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`h-1 w-5 rounded-full ${n < step ? "bg-gray-900" : n === step ? "bg-gray-500" : "bg-gray-200"}`} />)}
+      </div>
+    </div>
+  );
 
   if (stage === "saved" && last) {
     const allDone = current === undefined;
     return (
       <div className="flex flex-col gap-4">
-        <p>{DRILLS[last.drillId].name}: <strong>{formatScore(last.drillId, last.score)}</strong> — saved.</p>
+        <Card>
+          <Label>{DRILLS[last.drillId].name} · saved</Label>
+          <p className="text-4xl font-semibold tabular-nums tracking-tight">{formatScore(last.drillId, last.score)}</p>
+        </Card>
         {allDone ? (
           <Button onClick={onComplete}>See results</Button>
         ) : (
@@ -92,8 +103,8 @@ export function BatteryRunner({ kind, checkpointNumber, done, onComplete }: {
   return (
     <div className="flex flex-col gap-4">
       {progress}
-      <p className="text-sm">Practice done. Now the real test.</p>
-      {saving ? <p>Saving…</p> : <Drill key={`${current}-test`} mode="baseline" level={1} onFinish={save} />}
+      <Muted>Practice done. Now the real test.</Muted>
+      {saving ? <Muted>Saving…</Muted> : <Drill key={`${current}-test`} mode="baseline" level={1} onFinish={save} />}
     </div>
   );
 }

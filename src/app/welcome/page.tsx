@@ -33,9 +33,11 @@ export default function IntroPage() {
   const screen = SCREENS[step];
   const last = step === SCREENS.length - 1;
   return (
-    <Page title={screen.title}>
-      <p>{screen.body}</p>
-      <p className="text-sm text-gray-600">{step + 1} / {SCREENS.length}</p>
+    <Page title={screen.title} label={`${step + 1} / ${SCREENS.length}`}>
+      <p className="text-lg leading-relaxed text-gray-700">{screen.body}</p>
+      <div className="flex gap-1.5" aria-hidden>
+        {SCREENS.map((_, i) => <span key={i} className={`h-1 w-6 rounded-full transition-colors duration-300 ${i <= step ? "bg-gray-900" : "bg-gray-200"}`} />)}
+      </div>
       <div className="flex gap-3">
         {step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>Back</Button>}
         {!last && <Button onClick={() => setStep(step + 1)}>Next</Button>}

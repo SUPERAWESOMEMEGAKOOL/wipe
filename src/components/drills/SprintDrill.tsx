@@ -6,6 +6,7 @@ import { buildResult, levelForMode } from "@/lib/drills/mode";
 import { generateProblem, isAnswerComplete, isWrongEntry, sprintAccuracy, type Problem, type SprintParams } from "@/lib/drills/sprint/sprint";
 import { createRng } from "@/lib/random";
 import type { DrillProps, TrialRecord } from "@/lib/drills/types";
+import { inputClass } from "@/components/ui";
 import { DrillFrame } from "@/components/drill/DrillFrame";
 
 const PRACTICE_SECONDS = 15;
@@ -87,11 +88,11 @@ function SprintRun({ mode, level, onFinish }: DrillProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-between text-sm text-gray-600">
+      <div className="flex justify-between text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500">
         <span>Score: {score}</span>
         <span>{left} s</span>
       </div>
-      <p className="text-4xl font-semibold" aria-live="polite">{problem.text} =</p>
+      <p className="text-5xl font-semibold tabular-nums tracking-tight" aria-live="polite">{problem.text} =</p>
       <input
         autoFocus
         inputMode="numeric"
@@ -99,7 +100,7 @@ function SprintRun({ mode, level, onFinish }: DrillProps) {
         aria-label="Answer"
         value={input}
         onChange={(e) => onChange(e.target.value)}
-        className="rounded border border-gray-400 px-3 py-2 text-3xl"
+        className={`${inputClass} text-3xl tabular-nums`}
       />
     </div>
   );

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { clearLoadCache } from "@/lib/use-load";
-import { Button, ErrorText, Field, Page } from "@/components/ui";
+import { Button, ErrorText, Field, Page, linkClass } from "@/components/ui";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,15 +29,17 @@ export default function LoginPage() {
   }
 
   return (
-    <Page title="Log in">
+    <Page narrow title="Log in">
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <Field label="Password" name="password" type="password" autoComplete="current-password" required />
         <ErrorText>{error}</ErrorText>
         <Button type="submit" disabled={busy}>{busy ? "Logging in…" : "Log in"}</Button>
       </form>
-      <p><Link className="underline" href="/reset-password">Forgot your password?</Link></p>
-      <p>New to Wipe? <Link className="underline" href="/signup">Create an account</Link></p>
+      <div className="flex flex-col gap-2 text-sm text-gray-600">
+        <p><Link className={linkClass} href="/reset-password">Forgot your password?</Link></p>
+        <p>New to Wipe? <Link className={linkClass} href="/signup">Create an account</Link></p>
+      </div>
     </Page>
   );
 }

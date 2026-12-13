@@ -33,12 +33,13 @@ export function SnapDrill(props: DrillProps) {
 }
 
 const LOOK: Record<Phase, string> = {
-  ready: "bg-sky-700 text-white",
+  // Neutral grey between tries; red and green keep their meaning (wait / go).
+  ready: "bg-gray-50 text-gray-900",
   waiting: "bg-red-700 text-white",
   go: "bg-green-600 text-white",
-  result: "bg-sky-700 text-white",
-  tooSoon: "bg-sky-700 text-white",
-  restart: "bg-sky-700 text-white",
+  result: "bg-gray-50 text-gray-900",
+  tooSoon: "bg-gray-50 text-gray-900",
+  restart: "bg-gray-50 text-gray-900",
 };
 
 function SnapRun({ mode, level, onFinish }: DrillProps) {
@@ -165,8 +166,8 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
       onContextMenu={(e) => e.preventDefault()}
       className={`fixed inset-0 z-50 flex select-none flex-col items-center justify-center gap-4 p-6 text-center ${LOOK[phase]}`}
     >
-      <p className="absolute top-4 text-sm opacity-80">{validCount} / {target}</p>
-      <p className="text-5xl font-bold">{text[phase].big}</p>
+      <p className="absolute top-5 text-[11px] font-medium uppercase tracking-[0.14em] opacity-70">{validCount} / {target}</p>
+      <p className="text-5xl font-semibold tabular-nums tracking-tight">{text[phase].big}</p>
       {text[phase].small && <p className="max-w-md text-lg">{text[phase].small}</p>}
     </div>
   );

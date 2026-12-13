@@ -1,0 +1,50 @@
+"use client";
+
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import { getTestResults } from "@/lib/db/queries";
+import type { TestResult } from "@/lib/db/types";
+import { batteryStatus } from "@/lib/engine/battery";
+import { useLoad } from "@/lib/use-load";
+import { SiteMenu, type MenuItem } from "@/components/home/SiteMenu";
+
+/** Signed in (from the stored session, no network request) and, if so, the test results. */
+export async function loadHome(): Promise<{ signedIn: boolean; results: TestResult[] | null }> {
+  const sb = createClient();
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return { signedIn: false, results: null };
+  return { signedIn: true, results: await getTestResults(sb) };
+}
+
+/** The menu's links: what a signed-out visitor can do, or the signed-in pages (with what is waiting). */
+export function menuItems(data: { signedIn: boolean; results: TestResult[] | null } | null): MenuItem[] {
+  if (data && !data.signedIn) {
+    return [
+      { href: "/login", label: "Log in" },
+      { href: "/signup", label: "Create account" },
+      { href: "/welcome", label: "About Wipe" },
+    ];
+  }
+  const status = data?.results ? batteryStatus(data.results, new Date()) : null;
+  return [
+    ...(status && !status.baselineComplete ? [{ href: "/baseline", label: "Baseline test", note: "to do" }] : []),
+    { href: "/today", label: "Today's training" },
+    ...(status?.checkpointDue ? [{ href: "/checkpoint", label: "Checkpoint", note: status.activeCheckpoint ? "in progress" : "ready" }] : []),
+    { href: "/stats", label: "Statistics" },
+    { href: "/settings", label: "Settings" },
+  ];
+}
+
+/** The logo (top left, back to the front page) and the menu (top right), on every page. */
+export function SiteHeader() {
+  // Same key as the front page, so it is loaded once and shared.
+  const { data } = useLoad(loadHome, "home");
+  return (
+    <header className="relative z-10 flex shrink-0 items-center justify-between px-5 py-4 md:px-8 md:py-6">
+      <Link href="/" className="rounded text-xl font-semibold tracking-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400">
+        Wipe
+      </Link>
+      <SiteMenu items={menuItems(data)} signedIn={data ? data.signedIn : null} />
+    </header>
+  );
+}

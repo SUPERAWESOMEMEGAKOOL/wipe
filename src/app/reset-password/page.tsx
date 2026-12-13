@@ -20,7 +20,7 @@ export default function ResetPasswordPage() {
 
   if (sent) return <Page title="Check your email"><p>If an account uses that email, we sent it a link to set a new password.</p></Page>;
   return (
-    <Page title="Reset password">
+    <Page narrow title="Reset password">
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <ErrorText>{error}</ErrorText>

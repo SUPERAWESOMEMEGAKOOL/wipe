@@ -12,11 +12,10 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* White and grey for now, whatever the system theme (a dark theme can come later). */
+:root {
+  color-scheme: light;
+  accent-color: #111827; /* checkboxes and radio buttons in the house grey */
 }
 
 body {

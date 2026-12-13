@@ -18,7 +18,7 @@ export default function UpdatePasswordPage() {
   }
 
   return (
-    <Page title="Set a new password">
+    <Page narrow title="Set a new password">
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <Field label="New password (at least 8 characters)" name="password" type="password" autoComplete="new-password" minLength={8} required />
         <ErrorText>{error}</ErrorText>

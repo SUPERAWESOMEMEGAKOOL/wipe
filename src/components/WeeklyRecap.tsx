@@ -11,7 +11,7 @@ import { buildStats } from "@/lib/engine/stats";
 import { baselineFinishedAt, recapDue } from "@/lib/engine/weekly-recap";
 import { useLoad } from "@/lib/use-load";
 import { StatsSummary } from "@/components/stats/StatsSummary";
-import { Button } from "@/components/ui";
+import { Button, linkClass } from "@/components/ui";
 
 const loadProfile = () => getProfile(createClient());
 const loadAll = () => loadStats(createClient());
@@ -63,12 +63,12 @@ export function WeeklyRecap({ results }: { results: TestResult[] }) {
       // A tap outside the box closes it too.
       onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}
       aria-labelledby="recap-title"
-      className="recap-in m-auto max-h-[calc(100%-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-lg bg-white p-0 text-gray-900 backdrop:bg-black/40"
+      className="recap-in m-auto max-h-[calc(100%-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-lg bg-white p-0 text-gray-900 backdrop:bg-gray-900/20"
     >
       <div className="flex flex-col gap-4 p-6">
         <h2 id="recap-title" className="text-xl font-semibold">Your week vs Day One</h2>
         <StatsSummary stats={recap} />
-        <Link href="/stats" className="underline">See all your stats</Link>
+        <Link href="/stats" className={linkClass}>See all your stats</Link>
         <div className="flex items-center justify-between gap-3">
           <Link href="/settings" className="text-sm text-gray-600 underline">Turn off weekly look backs</Link>
           <Button autoFocus onClick={() => dialog.current?.close()}>Close</Button>

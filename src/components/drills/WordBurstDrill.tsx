@@ -33,7 +33,7 @@ export function WordBurstDrill(props: DrillProps) {
     loadWordData(letter).then(setWords, (e: Error) => setError(e.message));
   }, [letter]);
 
-  if (error) return <p role="alert" className="text-red-700">{error}</p>;
+  if (error) return <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>;
   if (!words) return <Loading />;
   return (
     <DrillFrame drillId="word-burst" mode={props.mode} level={props.level}
@@ -156,8 +156,8 @@ function WordBurstRun({ mode, level, onFinish, letter, words, seconds }: DrillPr
   const red = deadEnd || duplicateRed;
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-between text-sm text-gray-600">
-        <span>Letter: <strong className="text-2xl text-black">{letter.toUpperCase()}</strong></span>
+      <div className="flex items-baseline justify-between text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500">
+        <span>Letter <strong className="ml-1 text-3xl font-semibold normal-case tracking-tight text-gray-900">{letter.toUpperCase()}</strong></span>
         <span>{accepted.length} words · {left} s</span>
       </div>
       <div ref={box}>
@@ -175,12 +175,12 @@ function WordBurstRun({ mode, level, onFinish, letter, words, seconds }: DrillPr
           // Enter and Space do nothing: words are sent by themselves.
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") e.preventDefault(); }}
           onChange={(e) => onType(e.target.value)}
-          className={`w-full rounded border-2 px-3 py-2 text-2xl outline-none transition-colors duration-150 ${
-            red ? "border-red-600 bg-red-50 text-red-800" : "border-gray-400 focus:border-gray-700"}`}
+          className={`w-full rounded-md border px-3 py-2.5 text-2xl outline-none transition-colors duration-150 ${
+            red ? "border-red-500 bg-red-50 text-red-800" : "border-gray-200 bg-white text-gray-900 focus:border-gray-500"}`}
         />
       </div>
       <p aria-live="polite" className="min-h-6">{last}</p>
-      <p className="text-sm text-gray-600">{accepted.join(", ")}</p>
+      <p className="text-sm leading-relaxed text-gray-500">{accepted.join(", ")}</p>
     </div>
   );
 }

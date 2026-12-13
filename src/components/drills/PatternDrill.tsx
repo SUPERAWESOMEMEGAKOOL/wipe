@@ -128,7 +128,7 @@ function PatternRun({ mode, level, onFinish }: DrillProps) {
   if (failedIndex === index && !ready) {
     return (
       <div className="flex flex-col gap-4">
-        <p role="alert" className="text-red-700">This puzzle could not be loaded. Check your connection. The timer has not started.</p>
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">This puzzle could not be loaded. Check your connection. The timer has not started.</p>
         <Button onClick={() => { setFailedIndex(null); setLoadAttempt((a) => a + 1); }}>Try again</Button>
       </div>
     );
@@ -136,23 +136,23 @@ function PatternRun({ mode, level, onFinish }: DrillProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-gray-600">Puzzle {index + 1} / {total}</p>
+      <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500">Puzzle {index + 1} / {total}</p>
       {ready ? (
         <>
           <Image src={imageUrl(shown.item, "M")} alt={`Puzzle ${shown.item}: a 3×3 grid with the bottom-right square empty`}
-            width={384} height={384} unoptimized priority className="mx-auto w-full max-w-xs rounded border border-gray-300" />
+            width={384} height={384} unoptimized priority className="mx-auto w-full max-w-xs rounded-md border border-gray-200" />
           <p>Which piece completes the grid?</p>
           <div className="grid grid-cols-4 gap-2">
             {shown.order.map((opt, i) => (
               <button key={`${shown.item}-${opt}`} type="button" onClick={() => choose(opt)}
-                className="rounded border border-gray-300 p-1 hover:bg-gray-100" aria-label={`Option ${i + 1}`}>
+                className="rounded-md border border-gray-200 bg-white p-1 transition-colors duration-150 hover:border-gray-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400" aria-label={`Option ${i + 1}`}>
                 <Image src={imageUrl(shown.item, opt)} alt="" width={128} height={128} unoptimized className="w-full" />
               </button>
             ))}
           </div>
         </>
       ) : (
-        <p aria-live="polite" className="mx-auto flex aspect-square w-full max-w-xs items-center justify-center rounded border border-gray-300 text-gray-600">
+        <p aria-live="polite" className="mx-auto flex aspect-square w-full max-w-xs items-center justify-center rounded-md border border-gray-200 text-sm text-gray-400">
           Loading puzzle…
         </p>
       )}

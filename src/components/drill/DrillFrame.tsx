@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { DRILLS } from "@/lib/drills/registry";
 import type { DrillId, DrillMode } from "@/lib/drills/types";
-import { Button } from "@/components/ui";
+import { Button, Label } from "@/components/ui";
 
 const MODE_LABEL: Record<DrillMode, string> = {
   practice: "Practice — this does not count",
@@ -23,12 +23,12 @@ export function DrillFrame({ drillId, mode, level, instructions, children }: {
   const [started, setStarted] = useState(false);
   if (started) return <div className="flex flex-col gap-4">{children}</div>;
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">{DRILLS[drillId].name}</h2>
-      <p className="text-sm text-gray-600">
-        {MODE_LABEL[mode]}{mode === "training" && level ? ` · level ${level}` : ""}
-      </p>
-      <p>{instructions}</p>
+    <div className="flex flex-col gap-4 rounded-md border border-gray-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-col gap-1">
+        <Label>{MODE_LABEL[mode]}{mode === "training" && level ? ` · level ${level}` : ""}</Label>
+        <h2 className="text-2xl font-semibold tracking-tight">{DRILLS[drillId].name}</h2>
+      </div>
+      <p className="leading-relaxed text-gray-700">{instructions}</p>
       <Button autoFocus onClick={() => setStarted(true)}>Start</Button>
     </div>
   );

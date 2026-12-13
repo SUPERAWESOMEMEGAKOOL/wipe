@@ -10,7 +10,7 @@ import { changeVsDayOne } from "@/lib/engine/progress";
 import { useLoad } from "@/lib/use-load";
 import { BatteryRunner } from "@/components/BatteryRunner";
 import { formatChange, formatScore } from "@/components/drill/format";
-import { ErrorText, LinkButton, Loading, Page } from "@/components/ui";
+import { ErrorText, LinkButton, Loading, Page, tableClass } from "@/components/ui";
 import type { TestResult } from "@/lib/db/types";
 
 export default function CheckpointPage() {
@@ -65,8 +65,8 @@ function Report({ results, number }: { results: TestResult[]; number: number }) 
   const dayOne = dayOneScores(results);
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">You vs Day One</h2>
-      <table className="w-full text-left">
+      <h2 className="text-xl font-semibold tracking-tight">You vs Day One</h2>
+      <table className={tableClass}>
         <thead><tr><th>Skill</th><th>Day One</th><th>Now</th><th>Change</th></tr></thead>
         <tbody>
           {DRILL_ORDER.map((d) => {

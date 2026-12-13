@@ -1,6 +1,7 @@
 import { DRILLS } from "@/lib/drills/registry";
 import type { Stats } from "@/lib/engine/stats";
 import { formatChange, formatScore } from "@/components/drill/format";
+import { tableClass } from "@/components/ui";
 
 /** The headline and the "You vs Day One" table, shared by the Stats page and the weekly look back. */
 export function StatsSummary({ stats }: { stats: Stats }) {
@@ -18,11 +19,11 @@ export function StatsSummary({ stats }: { stats: Stats }) {
             : `Better than Day One on ${stats.improved} of the ${stats.retested} ${stats.retested === 1 ? "skill" : "skills"} you have retested.`}
         {biggest && ` Biggest gain: ${DRILLS[biggest.drillId].name}, ${formatChange(biggest.change!)}.`}
       </p>
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-gray-500">
         Today: {stats.today.length} {stats.today.length === 1 ? "round" : "rounds"} · This week: {stats.roundsThisWeek} {stats.roundsThisWeek === 1 ? "round" : "rounds"}
       </p>
       {rows.length > 0 && (
-        <table className="w-full text-left text-sm">
+        <table className={tableClass}>
           <thead><tr><th>Skill</th><th>Day One</th><th>Now</th><th>Change</th></tr></thead>
           <tbody>
             {rows.map((d) => (
@@ -36,7 +37,7 @@ export function StatsSummary({ stats }: { stats: Stats }) {
           </tbody>
         </table>
       )}
-      <p className="text-xs text-gray-600">
+      <p className="text-xs text-gray-500">
         &ldquo;Now&rdquo; is the middle of your last 5 standard tests. These numbers are about Wipe&apos;s tests. Scores often rise
         early on just from knowing the tasks better.
       </p>

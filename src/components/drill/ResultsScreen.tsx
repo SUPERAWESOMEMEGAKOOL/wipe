@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DRILLS } from "@/lib/drills/registry";
 import type { DrillResult } from "@/lib/drills/types";
 import type { ResultsSummary } from "@/lib/engine/progress";
-import { Button, ErrorText } from "@/components/ui";
+import { Button, ErrorText, Label, Muted } from "@/components/ui";
 import { Sparkline } from "./Sparkline";
 import { formatScore } from "./format";
 
@@ -36,21 +36,23 @@ export function ResultsScreen({ result, summary, history, onAgain, onNext, nextL
   const unit = (d: number) => (result.drillId === "snap" ? `${Math.abs(Math.round(d))} ms` : `${Math.abs(d)}`);
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">{def.name}</h2>
-      <p className="text-5xl font-bold">{formatScore(result.drillId, result.score)}</p>
-      {result.endedEarly && <p className="text-gray-600">Ended early to avoid tiring you out.</p>}
-      {result.accuracy !== null && <p>Accuracy: {Math.round(result.accuracy * 100)}%</p>}
+      <div className="flex flex-col gap-1">
+        <Label>{def.name} · {result.mode === "standard" ? "standard test" : result.mode === "training" ? `level ${result.levelStart}` : "result"}</Label>
+        <p className="text-6xl font-semibold tabular-nums tracking-tight">{formatScore(result.drillId, result.score)}</p>
+      </div>
+      {result.endedEarly && <Muted>Ended early to avoid tiring you out.</Muted>}
+      {result.accuracy !== null && <p className="text-gray-700">Accuracy {Math.round(result.accuracy * 100)}%</p>}
       {summary && (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-1 text-gray-700">
           {summary.isNewPb && <li>New personal best at this level.</li>}
           {!summary.isNewPb && summary.pb !== null && summary.pbDelta !== null && (
             <li>PB at this level: {formatScore(result.drillId, summary.pb)} ({summary.pbDelta === 0 ? "equal" : `${unit(summary.pbDelta)} ${(summary.pbDelta > 0) === def.higherIsBetter ? "better" : "off"}`})</li>
           )}
         </ul>
       )}
-      <Sparkline values={history} />
+      <span className="text-gray-400"><Sparkline values={history} width={180} height={40} /></span>
       {offerLevelUp && onLevelUp && (
-        <div className="flex flex-col gap-2 rounded border border-gray-300 p-3">
+        <div className="flex flex-col gap-2 rounded-md border border-gray-200 bg-white p-4 shadow-sm">
           {levelUp.status === "saved" ? (
             <p role="status">Level up saved. Your next {def.name} run starts one level higher.</p>
           ) : (
@@ -64,7 +66,7 @@ export function ResultsScreen({ result, summary, history, onAgain, onNext, nextL
           )}
         </div>
       )}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         {/* Wait for a level up to be saved, so the next run uses the right level. */}
         {onAgain && <Button variant="secondary" disabled={levelUp.status === "saving"} onClick={onAgain}>Again</Button>}
         {onNext && <Button disabled={levelUp.status === "saving"} onClick={onNext}>{nextLabel}</Button>}

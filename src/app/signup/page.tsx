@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { Button, ErrorText, Field, Page } from "@/components/ui";
+import { Button, ErrorText, Field, Page, linkClass } from "@/components/ui";
 
 export default function SignUpPage() {
   const [error, setError] = useState("");
@@ -27,20 +27,20 @@ export default function SignUpPage() {
 
   if (sent) {
     return (
-      <Page title="Check your email">
+      <Page narrow title="Check your email">
         <p>We sent you a link. Click it to confirm your account, then you can start your baseline test.</p>
       </Page>
     );
   }
   return (
-    <Page title="Create account">
+    <Page narrow title="Create account">
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <Field label="Password (at least 8 characters)" name="password" type="password" autoComplete="new-password" minLength={8} required />
         <ErrorText>{error}</ErrorText>
         <Button type="submit" disabled={busy}>{busy ? "Creating…" : "Create account"}</Button>
       </form>
-      <p>Already have an account? <Link className="underline" href="/login">Log in</Link></p>
+      <p className="text-sm text-gray-600">Already have an account? <Link className={linkClass} href="/login">Log in</Link></p>
     </Page>
   );
 }

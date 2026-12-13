@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getProfile, updateSettings } from "@/lib/db/queries";
 import type { SessionLength } from "@/lib/db/types";
 import { useLoad } from "@/lib/use-load";
-import { ErrorText, LinkButton, Loading, Page } from "@/components/ui";
+import { Choice, ErrorText, Label, LinkButton, Loading, Page } from "@/components/ui";
 
 export default function SettingsPage() {
   const { data: profile, error } = useLoad(() => getProfile(createClient()), "profile");
@@ -32,19 +32,17 @@ export default function SettingsPage() {
 
   return (
     <Page title="Settings">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="font-semibold">Session length</legend>
-        <label><input type="radio" name="len" checked={current === "short"} onChange={() => choose("short")} /> Short (about 6 minutes)</label>
-        <label><input type="radio" name="len" checked={current === "normal"} onChange={() => choose("normal")} /> Normal (about 12 minutes)</label>
+      <fieldset className="flex flex-col gap-1 rounded-md border border-gray-200 bg-white p-4 shadow-sm">
+        <legend className="float-left mb-2 w-full"><Label>Session length</Label></legend>
+        <Choice type="radio" name="len" checked={current === "short"} onChange={() => choose("short")}>Short (about 6 minutes)</Choice>
+        <Choice type="radio" name="len" checked={current === "normal"} onChange={() => choose("normal")}>Normal (about 12 minutes)</Choice>
       </fieldset>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="font-semibold">Weekly look back</legend>
-        <label>
-          <input type="checkbox" checked={recapOn} onChange={(e) => chooseRecap(e.target.checked)} /> Once a week, show how you compare with Day One
-        </label>
+      <fieldset className="flex flex-col gap-1 rounded-md border border-gray-200 bg-white p-4 shadow-sm">
+        <legend className="float-left mb-2 w-full"><Label>Weekly look back</Label></legend>
+        <Choice type="checkbox" checked={recapOn} onChange={(e) => chooseRecap(e.target.checked)}>Once a week, show how you compare with Day One</Choice>
       </fieldset>
       <ErrorText>{saveError}</ErrorText>
-      <LinkButton href="/" variant="secondary">Back</LinkButton>
+      <div><LinkButton href="/" variant="secondary">Back</LinkButton></div>
     </Page>
   );
 }

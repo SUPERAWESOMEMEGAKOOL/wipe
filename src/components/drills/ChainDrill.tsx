@@ -120,7 +120,7 @@ function ChainRun({ mode, level, onFinish }: DrillProps) {
   const size = params.gridSize;
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-gray-600">
+      <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500">
         Length {sequence.length} · {showing ? "Watch…" : feedback ? "" : `Your turn (${taps.length}/${sequence.length})`}
       </p>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
@@ -137,7 +137,8 @@ function ChainRun({ mode, level, onFinish }: DrillProps) {
             onClick={(e) => { if (e.detail === 0) onTile(i); }}
             // A held Enter key repeats; only the first press counts.
             onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}
-            className={`aspect-square rounded outline-none focus-visible:ring-4 focus-visible:ring-sky-600 ${lit === i ? "bg-black" : "bg-gray-200"}`}
+            className={// No transition on purpose: a tile lights and goes dark instantly, so timing stays exact.
+            `aspect-square rounded-md outline-none focus-visible:ring-4 focus-visible:ring-gray-400 ${lit === i ? "bg-gray-900" : "bg-gray-100 hover:bg-gray-200"}`}
           />
         ))}
       </div>

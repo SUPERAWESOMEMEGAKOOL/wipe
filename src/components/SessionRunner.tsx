@@ -12,7 +12,7 @@ import { newRunId, recordRun, type RecordedRun } from "@/lib/db/record-run";
 import { DRILL_COMPONENTS } from "@/components/drills";
 import { ResultsScreen } from "@/components/drill/ResultsScreen";
 import { formatScore } from "@/components/drill/format";
-import { Button, ErrorText, LinkButton } from "@/components/ui";
+import { Button, ErrorText, Label, LinkButton, Muted } from "@/components/ui";
 
 /** A round of the session that is finished, for the end-of-session summary. */
 export type DoneRound = { drillId: DrillId; score: number; level: number; standard: boolean };
@@ -86,11 +86,16 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne, st
   if (index >= plan.length) {
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Done for today</h2>
-        <ul>
-          {done.map((d, i) => <li key={i}>{DRILLS[d.drillId].name} ({d.standard ? "standard test" : `level ${d.level}`}): {formatScore(d.drillId, d.score)}</li>)}
+        <h2 className="text-2xl font-semibold tracking-tight">Done for today</h2>
+        <ul className="flex flex-col divide-y divide-gray-100 rounded-md border border-gray-200 bg-white shadow-sm">
+          {done.map((d, i) => (
+            <li key={i} className="flex items-center justify-between gap-4 px-4 py-3">
+              <span>{DRILLS[d.drillId].name}<span className="text-gray-500"> · {d.standard ? "standard test" : `level ${d.level}`}</span></span>
+              <span className="font-medium tabular-nums">{formatScore(d.drillId, d.score)}</span>
+            </li>
+          ))}
         </ul>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <LinkButton href="/stats" variant="secondary">Stats</LinkButton>
           <LinkButton href="/">Done</LinkButton>
         </div>
@@ -98,13 +103,13 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne, st
     );
   }
 
-  if (busy) return <p>Saving…</p>;
+  if (busy) return <Muted>Saving…</Muted>;
   if (error && unsaved) {
     return (
       <div className="flex flex-col gap-3">
         <ErrorText>{error}</ErrorText>
         <p>Your {DRILLS[unsaved.result.drillId].name} result ({formatScore(unsaved.result.drillId, unsaved.result.score)}) is kept here until it is saved.</p>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Button onClick={() => save(unsaved.result, unsaved.runId)}>Try saving again</Button>
           <Button variant="secondary" onClick={skipUnsaved}>Skip this run</Button>
         </div>
@@ -115,7 +120,7 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne, st
   if (last) {
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-gray-600">{index + 1} of {plan.length}</p>
+        <Label>Round {index + 1} of {plan.length}</Label>
         <ResultsScreen
           result={last.result}
           summary={last.recorded.summary}
@@ -136,7 +141,7 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne, st
   const level = startLevelFor(drillId, states[drillId], firstTraining);
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-gray-600">{index + 1} of {plan.length}{mode === "standard" ? " · weekly standard test, same settings as your baseline" : ""}</p>
+      <Label>Round {index + 1} of {plan.length}{mode === "standard" ? " · weekly standard test, same settings as your baseline" : ""}</Label>
       <Drill key={`${index}-${drillId}`} mode={mode} level={level} onFinish={onFinish} />
     </div>
   );

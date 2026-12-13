@@ -13,7 +13,9 @@ import { useLoad } from "@/lib/use-load";
 import { DRILL_COMPONENTS } from "@/components/drills";
 import { ResultsScreen } from "@/components/drill/ResultsScreen";
 import { Sparkline } from "@/components/drill/Sparkline";
-import { Button, ErrorText, LinkButton, Loading, Page } from "@/components/ui";
+import { Button, Card, ErrorText, Label, LinkButton, Loading, Muted, Page } from "@/components/ui";
+
+const SKILL_LABEL = { memory: "Memory", thinking: "Thinking", language: "Language", reaction: "Reaction", arithmetic: "Arithmetic" } as const;
 
 export function FreePlay({ drillId }: { drillId: DrillId }) {
   const def = DRILLS[drillId];
@@ -116,18 +118,25 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   const training = data.runs.filter((r) => r.mode === "training").map((r) => r.score);
   const standard = data.runs.filter((r) => r.mode === "standard").map((r) => r.score);
   return (
-    <Page title={def.name}>
+    <Page title={def.name} label={SKILL_LABEL[def.skill]}>
       <ErrorText>{saveError}</ErrorText>
-      <p>Training level: {level}</p>
+      <Card>
+        <Label>Training level</Label>
+        <p className="text-3xl font-semibold tabular-nums tracking-tight">{level}</p>
+      </Card>
       <div className="flex flex-wrap gap-3">
         {/* Wait for fresh data: the level shown at once may be from the last visit. */}
         <Button disabled={!fresh} onClick={() => setPlaying({ mode: "training", key: Date.now() })}>Train</Button>
         <Button variant="secondary" disabled={!fresh} onClick={() => setPlaying({ mode: "standard", key: Date.now() })}>Standard test</Button>
       </div>
-      <p className="text-sm text-gray-600">The standard test uses the same settings as your baseline, so you can compare it with your earlier standard tests.</p>
-      {standard.length > 1 && <div><p className="text-sm">Standard tests</p><Sparkline values={standard} /></div>}
-      {training.length > 1 && <div><p className="text-sm">Training</p><Sparkline values={training} /></div>}
-      <LinkButton href="/" variant="secondary">Back</LinkButton>
+      <Muted>The standard test uses the same settings as your baseline, so you can compare it with your earlier standard tests.</Muted>
+      {(standard.length > 1 || training.length > 1) && (
+        <div className="grid grid-cols-2 gap-3">
+          {standard.length > 1 && <Card><Label>Standard tests</Label><span className="text-gray-400"><Sparkline values={standard} /></span></Card>}
+          {training.length > 1 && <Card><Label>Training</Label><span className="text-gray-400"><Sparkline values={training} /></span></Card>}
+        </div>
+      )}
+      <div><LinkButton href="/" variant="secondary">Back</LinkButton></div>
     </Page>
   );
 }
