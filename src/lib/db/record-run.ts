@@ -5,7 +5,7 @@ import { afterRun } from "@/lib/engine/after-run";
 import { resultsSummary, type ResultsSummary } from "@/lib/engine/progress";
 import type { SkillState } from "@/lib/engine/skill-state";
 import { levelScoresFor } from "@/lib/engine/level-history";
-import { getLevelHistory, saveDrillRun, upsertSkillState } from "./queries";
+import { getLevelHistory, recordDrillRun } from "./queries";
 
 export interface RecordedRun {
   state: SkillState;
@@ -36,8 +36,8 @@ export async function recordRun(
   }));
   const { state, offerLevelUp } = afterRun(prev, result, result.mode === "training" ? earlier : []);
 
-  await saveDrillRun(sb, result, sessionId, runId);
-  await upsertSkillState(sb, state);
+  // The run and the new level are saved in one transaction: both or neither.
+  await recordDrillRun(sb, result, sessionId, runId, state);
 
   const summary = resultsSummary({
     score: result.score,

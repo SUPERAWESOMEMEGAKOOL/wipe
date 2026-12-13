@@ -18,27 +18,23 @@ beforeEach(() => {
 });
 
 type DbError = { code?: string; message: string } | null;
+type Call = { name: string; args: { run: Record<string, unknown>; state: Record<string, unknown> } };
 
-/** A fake Supabase client: each insert/upsert takes the next queued error (none = success). */
-function fakeDb(insertErrors: DbError[] = [], upsertErrors: DbError[] = []) {
-  const inserted: Record<string, unknown>[] = [];
-  const upserted: Record<string, unknown>[] = [];
+/**
+ * A fake Supabase client. Runs are saved with one call to the record_drill_run database function;
+ * each call takes the next queued reply (none = "saved"). Nothing else may write.
+ */
+function fakeDb(replies: ({ data: string } | { error: DbError })[] = []) {
+  const calls: Call[] = [];
   const sb = {
-    auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
-    from: () => ({
-      insert: async (row: Record<string, unknown>) => {
-        const error = insertErrors.shift() ?? null;
-        if (!error) inserted.push(row);
-        return { error };
-      },
-      upsert: async (row: Record<string, unknown>) => {
-        const error = upsertErrors.shift() ?? null;
-        if (!error) upserted.push(row);
-        return { error };
-      },
-    }),
+    rpc: async (name: string, args: Call["args"]) => {
+      calls.push({ name, args });
+      const reply = replies.shift() ?? { data: "saved" };
+      return "error" in reply ? { data: null, error: reply.error } : { data: reply.data, error: null };
+    },
+    from: () => { throw new Error("runs must be saved with record_drill_run, not a direct insert or upsert"); },
   } as unknown as SupabaseClient;
-  return { sb, inserted, upserted };
+  return { sb, calls };
 }
 
 const result: DrillResult = {
@@ -49,31 +45,34 @@ const result: DrillResult = {
 const RUN_ID = "11111111-1111-4111-8111-111111111111";
 const record = (sb: SupabaseClient) => recordRun(sb, result, "session-1", null, [], 20, RUN_ID);
 
-test("the run is saved with its own id", async () => {
+test("the run and the new level are saved together, in one database call, under the run's id", async () => {
   const db = fakeDb();
-  await record(db.sb);
-  expect(db.inserted).toHaveLength(1);
-  expect(db.inserted[0]).toMatchObject({ id: RUN_ID, score: 21, session_id: "session-1" });
-  expect(db.upserted).toHaveLength(1);
+  const recorded = await record(db.sb);
+  expect(db.calls).toHaveLength(1);
+  expect(db.calls[0].name).toBe("record_drill_run");
+  expect(db.calls[0].args.run).toMatchObject({ id: RUN_ID, score: 21, session_id: "session-1", drill_id: "sprint" });
+  expect(db.calls[0].args.state).toEqual({
+    drill_id: "sprint", current_level: recorded.state.currentLevel, personal_best: { "3": 21 }, last_played_at: result.startedAt,
+  });
 });
 
-test("a failed save can be retried with the same result", async () => {
-  const db = fakeDb([{ message: "Failed to fetch" }]);
+test("a failed save can be retried with the same result and id", async () => {
+  const db = fakeDb([{ error: { message: "Failed to fetch" } }]);
   await expect(record(db.sb)).rejects.toThrow("Failed to fetch");
   const recorded = await record(db.sb);
-  expect(db.inserted).toHaveLength(1);
+  expect(db.calls.map((c) => c.args.run.id)).toEqual([RUN_ID, RUN_ID]);
   expect(recorded.state.currentLevel).toBe(3);
 });
 
-test("retrying after the run saved but the level did not, does not save the run twice", async () => {
-  const db = fakeDb([], [{ message: "Failed to fetch" }]);
-  await expect(record(db.sb)).rejects.toThrow("Failed to fetch");
-  db.inserted.length = 0;
-  // The row is already there, so the database refuses the same id again.
-  const again = fakeDb([{ code: "23505", message: "duplicate key" }]);
-  await record(again.sb);
-  expect(again.inserted).toHaveLength(0);
-  expect(again.upserted).toHaveLength(1);
+test("a retry after the first save did arrive is accepted (already saved)", async () => {
+  const db = fakeDb([{ data: "already-saved" }]);
+  const recorded = await record(db.sb);
+  expect(recorded.state.currentLevel).toBe(3);
+});
+
+test("a database without migration 0002 gives an error that says what to run", async () => {
+  const db = fakeDb([{ error: { code: "PGRST202", message: "Could not find the function public.record_drill_run(run, state)" } }]);
+  await expect(record(db.sb)).rejects.toThrow("0002_record_drill_run.sql");
 });
 
 import { newRunId } from "./record-run";

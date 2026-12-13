@@ -93,14 +93,24 @@ export async function completeSession(sb: SupabaseClient, id: string): Promise<v
 }
 
 /**
- * Saves a run under the id the app gave it, so a retry is safe:
- * if the first try did reach the database, the retry returns "already-saved" instead of a second row.
+ * Saves a run and the drill's new level together, in one database transaction (the record_drill_run
+ * function, migration 0002): both are saved, or neither is. The run is saved under the id the app gave
+ * it, so a retry is safe: if the first try did reach the database, the retry returns "already-saved"
+ * and the run is not saved twice.
  */
-export async function saveDrillRun(sb: SupabaseClient, r: DrillResult, sessionId: string | null, id: string): Promise<SaveOutcome> {
-  const { error } = await sb.from("drill_runs").insert({ id, ...drillResultToRow(r, sessionId) });
-  if (isUniqueViolation(error)) return "already-saved";
+export async function recordDrillRun(
+  sb: SupabaseClient, r: DrillResult, sessionId: string | null, id: string, state: SkillState,
+): Promise<SaveOutcome> {
+  const { data, error } = await sb.rpc("record_drill_run", {
+    run: { id, ...drillResultToRow(r, sessionId) },
+    state: skillStateToRow(state),
+  });
+  // PostgREST's code for "no such function": the database has not been updated yet.
+  if (error?.code === "PGRST202") {
+    throw new Error("Could not save this run: the database needs an update. Run supabase/migrations/0002_record_drill_run.sql in Supabase → SQL Editor.");
+  }
   if (error) fail("save this run", error);
-  return "saved";
+  return data === "already-saved" ? "already-saved" : "saved";
 }
 
 /** Most recent runs of one drill, oldest first. */

@@ -24,8 +24,10 @@ Next.js (App Router) · React · TypeScript · Tailwind CSS · Supabase (Auth + 
 1. **Install Node.js** (v22 or later), for example `brew install node`.
 2. **Install packages:** `npm install`
 3. **Create a Supabase project** at [supabase.com](https://supabase.com) (the free plan is enough). Keep "Enable RLS on new tables automatically" on.
-4. **Create the tables:** in Supabase → SQL Editor, paste and run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql).
-   Optional: run [`supabase/tests/rls_check.sql`](supabase/tests/rls_check.sql) the same way. It should print `RLS OK`.
+4. **Create the tables:** in Supabase → SQL Editor, paste and run each file in [`supabase/migrations/`](supabase/migrations/), in order:
+   [`0001_init.sql`](supabase/migrations/0001_init.sql), then [`0002_record_drill_run.sql`](supabase/migrations/0002_record_drill_run.sql) (saves a run and its level together).
+   Already set up before 0002? Run just `0002_record_drill_run.sql`; until then, saving a training run shows an error that asks for it.
+   Optional: run [`supabase/tests/rls_check.sql`](supabase/tests/rls_check.sql) and [`supabase/tests/record_drill_run_check.sql`](supabase/tests/record_drill_run_check.sql) the same way. They should print `RLS OK` and `RECORD RUN OK`.
 5. **Connect the app:** copy `.env.example` to `.env.local`, then fill in the Project URL and the **publishable** key from Supabase → Project Settings → API Keys. Never use or commit the secret/service-role key.
 6. **Auth settings:** in Supabase → Authentication → URL Configuration, set **Site URL** to `http://localhost:3000`, and add `http://localhost:3000/**` to **Redirect URLs**.
 7. **Run:** `npm run dev`, then open http://localhost:3000
