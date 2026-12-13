@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { clearLoadCache } from "@/lib/use-load";
 import { Button, ErrorText, Field, Page } from "@/components/ui";
 
 export default function LoginPage() {
@@ -22,6 +23,7 @@ export default function LoginPage() {
     });
     setBusy(false);
     if (error) return setError(error.message);
+    clearLoadCache();
     router.replace("/home");
     router.refresh();
   }

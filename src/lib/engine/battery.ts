@@ -43,7 +43,7 @@ export function dayOneScores(results: TestResult[]): Record<DrillId, number | nu
   ) as Record<DrillId, number | null>;
 }
 
-/** Scores at standard settings (standard-test runs + checkpoints), oldest first. Used for "vs Day One". */
+/** Scores at standard settings (standard-test runs + checkpoints), oldest first. Used for the planner and the profile. */
 export function standardScores(drillId: DrillId, results: TestResult[], runs: DrillResult[]): number[] {
   const fromCheckpoints = results
     .filter((r) => r.kind === "checkpoint" && r.drillId === drillId)

@@ -111,10 +111,13 @@ test("two PBs in a row across a long history still offers a level up", async () 
   expect(recorded.summary).toMatchObject({ pb: 25, isNewPb: true });
 });
 
-test("standard tests compare with Day One and every earlier standard test, whatever the level", async () => {
+test("standard tests take their PB from Day One and every earlier standard test, whatever the level", async () => {
   levelHistory.mockResolvedValue({ count: 3, last: 31, bestBeforeLast: 40 });
   const standard = { ...result, mode: "standard" as const, levelStart: 5, levelEnd: 5, atStandardSettings: true, score: 35 };
   const recorded = await recordRun(fakeDb().sb, standard, null, null, [], 20, RUN_ID);
-  expect(recorded.summary).toMatchObject({ pb: 40, isNewPb: false, vsDayOne: { kind: "percent", value: 0.75 } });
+  expect(recorded.summary).toEqual({ pb: 40, isNewPb: false, pbDelta: -5 });
+  // Day One alone counts as the PB to beat.
+  levelHistory.mockResolvedValue({ count: 0, last: null, bestBeforeLast: null });
+  expect((await recordRun(fakeDb().sb, standard, null, null, [], 50, RUN_ID)).summary).toEqual({ pb: 50, isNewPb: false, pbDelta: -15 });
   expect(levelHistory).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ mode: "standard", level: null }));
 });

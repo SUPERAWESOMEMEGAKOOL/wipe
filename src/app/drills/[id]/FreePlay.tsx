@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { getDrillRuns, getTestResults, upsertSkillState } from "@/lib/db/queries";
+import { getDrillRuns, getSkillStates, getTestResults, upsertSkillState } from "@/lib/db/queries";
 import { ensureSkillStates } from "@/lib/db/setup";
 import { newRunId, recordRun, type RecordedRun } from "@/lib/db/record-run";
 import { DRILLS } from "@/lib/drills/registry";
@@ -17,14 +17,14 @@ import { Button, ErrorText, LinkButton, Loading, Page } from "@/components/ui";
 
 export function FreePlay({ drillId }: { drillId: DrillId }) {
   const def = DRILLS[drillId];
-  const { data, error, reload } = useLoad(async () => {
+  const { data, error, reload, fresh } = useLoad(async () => {
     const sb = createClient();
-    const [runs, results] = await Promise.all([getDrillRuns(sb, drillId), getTestResults(sb)]);
+    const [runs, results, loadedStates] = await Promise.all([getDrillRuns(sb, drillId), getTestResults(sb), getSkillStates(sb)]);
     const baselineComplete = batteryStatus(results, new Date()).baselineComplete;
     const dayOne = dayOneScores(results);
-    const states = baselineComplete ? await ensureSkillStates(sb, dayOne) : null;
+    const states = baselineComplete ? await ensureSkillStates(sb, dayOne, loadedStates) : null;
     return { runs, baselineComplete, state: states?.[drillId] ?? null, dayOne: dayOne[drillId] };
-  });
+  }, `drill:${drillId}`);
   const [playing, setPlaying] = useState<{ mode: DrillMode; key: number } | null>(null);
   /**
    * The data from before the last run, once it is out of date (a run or a level up changed the level).
@@ -120,10 +120,11 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
       <ErrorText>{saveError}</ErrorText>
       <p>Training level: {level}</p>
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => setPlaying({ mode: "training", key: Date.now() })}>Train</Button>
-        <Button variant="secondary" onClick={() => setPlaying({ mode: "standard", key: Date.now() })}>Standard test</Button>
+        {/* Wait for fresh data: the level shown at once may be from the last visit. */}
+        <Button disabled={!fresh} onClick={() => setPlaying({ mode: "training", key: Date.now() })}>Train</Button>
+        <Button variant="secondary" disabled={!fresh} onClick={() => setPlaying({ mode: "standard", key: Date.now() })}>Standard test</Button>
       </div>
-      <p className="text-sm text-gray-600">The standard test uses the same settings as your baseline, so it counts toward “vs Day One”.</p>
+      <p className="text-sm text-gray-600">The standard test uses the same settings as your baseline, so you can compare it with your earlier standard tests.</p>
       {standard.length > 1 && <div><p className="text-sm">Standard tests</p><Sparkline values={standard} /></div>}
       {training.length > 1 && <div><p className="text-sm">Training</p><Sparkline values={training} /></div>}
       <LinkButton href="/home" variant="secondary">Back</LinkButton>

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { maxLevel } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
 import {
@@ -11,7 +11,7 @@ import {
 import { createStaircase, type StaircaseState } from "@/lib/engine/staircase";
 import { shouldEndEarly } from "@/lib/engine/fatigue";
 import { createRng } from "@/lib/random";
-import { preloadImages } from "@/lib/preload";
+import { areLoaded, preloadImages } from "@/lib/preload";
 import type { DrillProps, DrillResult, TrialRecord } from "@/lib/drills/types";
 import { nowMs } from "@/lib/time";
 import { finishOnce } from "@/lib/drills/finish-once";
@@ -47,9 +47,17 @@ function PatternRun({ mode, level, onFinish }: DrillProps) {
   /** Training: the next item after a right and after a wrong answer, picked ahead so both can be preloaded. */
   const [next, setNext] = useState(() => (training ? nextCandidates(rng, stair, [shown.item]) : null));
   const [trials, setTrials] = useState<TrialRecord[]>([]);
-  const [shownAt, setShownAt] = useState(0);
+  // A puzzle whose images have already loaded is shown at once, with no "Loading puzzle…" step in between.
+  const [shownAt, setShownAt] = useState(() => (areLoaded(itemImageUrls(shown.item)) ? Date.now() : 0));
   /** The puzzle (by index) whose images are all loaded. Its clock starts only then. */
-  const [readyIndex, setReadyIndex] = useState<number | null>(null);
+  const [readyIndex, setReadyIndex] = useState<number | null>(() => (areLoaded(itemImageUrls(shown.item)) ? 0 : null));
+  /** The same as readyIndex, for the image-loading callback (which must not restart a clock already running). */
+  const readyRef = useRef<number | null>(readyIndex);
+  function markReady(i: number, at: number) {
+    readyRef.current = i;
+    setReadyIndex(i);
+    setShownAt(at);
+  }
   const [failedIndex, setFailedIndex] = useState<number | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [guard] = useState(() => finishOnce((r: DrillResult, cb: (r: DrillResult) => void) => cb(r)));
@@ -62,7 +70,7 @@ function PatternRun({ mode, level, onFinish }: DrillProps) {
   useEffect(() => {
     let live = true;
     preloadImages(itemImageUrls(shown.item)).then(
-      () => { if (live) { setShownAt(nowMs()); setReadyIndex(index); } },
+      () => { if (live && readyRef.current !== index) markReady(index, nowMs()); },
       () => { if (live) setFailedIndex(index); },
     );
     return () => { live = false; };
@@ -103,12 +111,11 @@ function PatternRun({ mode, level, onFinish }: DrillProps) {
     if (endedEarly || all.length >= total) return finish(all, endedEarly, nextStair.level);
 
     setStair(nextStair);
-    if (upcoming) {
-      setShown(upcoming.shown);
-      setNext(nextCandidates(rng, nextStair, [...all.map((t) => t.data.item as number), upcoming.shown.item]));
-    } else {
-      setShown(fixed[all.length]);
-    }
+    const nextShown = upcoming ? upcoming.shown : fixed[all.length];
+    setShown(nextShown);
+    if (upcoming) setNext(nextCandidates(rng, nextStair, [...all.map((t) => t.data.item as number), upcoming.shown.item]));
+    // Usually the next puzzle was loaded in the background: show it, and start its clock, right away.
+    if (areLoaded(itemImageUrls(nextShown.item))) markReady(all.length, nowMs());
   }
 
   const onTimeout = useEffectEvent(() => choose(null));

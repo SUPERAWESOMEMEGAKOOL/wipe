@@ -97,9 +97,37 @@ test("autoSubmitDecision: wait when the input is a word but a longer word starts
   expect(autoSubmitDecision("car", sorted)).toBe("wait");
   expect(autoSubmitDecision("zebra", sorted)).toBe("wait");
 });
-test("autoSubmitDecision: no when the input is not a word", () => {
-  expect(autoSubmitDecision("xq", sorted)).toBe("no");
+test("autoSubmitDecision: no while the input is still the start of some word", () => {
   expect(autoSubmitDecision("carp", sorted)).toBe("no");
+  expect(autoSubmitDecision("c", sorted)).toBe("no");
   expect(autoSubmitDecision("", sorted)).toBe("no");
   expect(autoSubmitDecision(" CARPET ", sorted)).toBe("now");
+});
+
+test("autoSubmitDecision: dead-end as soon as no word can start with the input", () => {
+  expect(autoSubmitDecision("xq", sorted)).toBe("dead-end");
+  expect(autoSubmitDecision("carx", sorted)).toBe("dead-end");
+  expect(autoSubmitDecision("carpets", sorted)).toBe("dead-end");
+  expect(autoSubmitDecision("b", sorted)).toBe("dead-end"); // wrong first letter
+});
+
+test("autoSubmitDecision: no need to wait when the only longer words are forms of the same word", () => {
+  const forms = new Map([["zebras", "zebra"], ["cared", "care"]]);
+  const base = (w: string) => forms.get(w) ?? w;
+  expect(autoSubmitDecision("zebra", sorted, base)).toBe("now"); // zebras counts as zebra anyway
+  expect(autoSubmitDecision("care", sorted, base)).toBe("now");
+  expect(autoSubmitDecision("car", sorted, base)).toBe("wait"); // carpet is a different word
+});
+
+import { idleDelayMs, IDLE_DELAY } from "./word-burst";
+
+test("the wait before sending a word that could still grow follows the user's typing speed", () => {
+  expect(idleDelayMs([])).toBe(IDLE_DELAY.start);
+  expect(idleDelayMs([120, 130, 110])).toBe(IDLE_DELAY.start); // too few keys to judge yet
+  expect(idleDelayMs([120, 130, 110, 125, 115, 120])).toBe(300); // fast: 2.5 × 120 ms
+  expect(idleDelayMs([200, 220, 180, 210, 190, 200])).toBe(500);
+  expect(idleDelayMs(Array(10).fill(60))).toBe(IDLE_DELAY.min); // never shorter than the minimum
+  expect(idleDelayMs(Array(10).fill(400))).toBe(IDLE_DELAY.max); // slow typists: never longer than before
+  // Pauses to think of the next word are not typing speed.
+  expect(idleDelayMs([120, 130, 3000, 110, 125, 2500, 115, 120])).toBe(300);
 });

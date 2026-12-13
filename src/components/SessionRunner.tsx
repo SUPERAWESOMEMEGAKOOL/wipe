@@ -90,9 +90,8 @@ export function SessionRunner({ sessionId, plan, initialStates, runs, dayOne, st
         <ul>
           {done.map((d, i) => <li key={i}>{DRILLS[d.drillId].name} ({d.standard ? "standard test" : `level ${d.level}`}): {formatScore(d.drillId, d.score)}</li>)}
         </ul>
-        <p className="text-sm text-gray-600">Your progress vs Day One is on your profile.</p>
         <div className="flex gap-3">
-          <LinkButton href="/profile" variant="secondary">Profile</LinkButton>
+          <LinkButton href="/stats" variant="secondary">Stats</LinkButton>
           <LinkButton href="/home">Done</LinkButton>
         </div>
       </div>

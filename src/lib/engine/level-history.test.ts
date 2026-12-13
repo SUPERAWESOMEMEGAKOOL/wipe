@@ -25,7 +25,7 @@ test("the short score list gives the same PB and level-up result as the full his
     expect(rule(short)).toEqual(rule(full));
 
     const summary = (prior: number[]) =>
-      resultsSummary({ score, previousScoresAtLevel: prior, dayOne: null, higherIsBetter, comparableToDayOne: false });
+      resultsSummary({ score, previousScoresAtLevel: prior, higherIsBetter });
     expect(summary(short)).toEqual(summary(full));
   }
 });

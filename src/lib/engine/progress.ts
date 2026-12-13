@@ -35,21 +35,16 @@ export interface ResultsSummary {
   isNewPb: boolean;
   /** score − pb (negative is better when lower is better). */
   pbDelta: number | null;
-  /** Change vs Day One (positive = better). */
-  vsDayOne: DayOneChange | null;
 }
 
 export function resultsSummary(input: {
   score: number;
   previousScoresAtLevel: number[];
-  dayOne: number | null;
   higherIsBetter: boolean;
-  comparableToDayOne: boolean;
 }): ResultsSummary {
-  const { score, previousScoresAtLevel: prev, dayOne, higherIsBetter, comparableToDayOne } = input;
+  const { score, previousScoresAtLevel: prev, higherIsBetter } = input;
   const pb = prev.length === 0 ? null : higherIsBetter ? Math.max(...prev) : Math.min(...prev);
   const isNewPb = pb !== null && (higherIsBetter ? score > pb : score < pb);
   const pbDelta = pb === null ? null : score - pb;
-  const vsDayOne = comparableToDayOne && dayOne !== null ? changeVsDayOne(dayOne, score, higherIsBetter) : null;
-  return { pb, isNewPb, pbDelta, vsDayOne };
+  return { pb, isNewPb, pbDelta };
 }

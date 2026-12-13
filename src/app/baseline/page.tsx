@@ -23,7 +23,7 @@ export default function BaselinePage() {
     return (
       <Page title="Baseline test">
         <p>Your Day One baseline is already saved. It never changes.</p>
-        <LinkButton href="/profile">See your profile</LinkButton>
+        <LinkButton href="/stats">See your stats</LinkButton>
       </Page>
     );
   }
@@ -44,7 +44,7 @@ export default function BaselinePage() {
           try {
             const sb = createClient();
             await ensureSkillStates(sb, dayOneScores(await getTestResults(sb)));
-            router.push("/profile");
+            router.push("/stats");
           } catch (e) {
             setFinishError((e as Error).message);
           }

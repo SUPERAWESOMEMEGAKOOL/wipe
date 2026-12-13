@@ -43,8 +43,15 @@ export interface TestResult {
 
 export type SaveOutcome = "saved" | "already-saved";
 export type SessionLength = "short" | "normal";
+export interface Settings {
+  sessionLength: SessionLength;
+  /** Show the weekly "You vs Day One" look back on the home screen. */
+  weeklyRecap: boolean;
+  /** When the weekly look back was last shown (ISO), or null. */
+  recapShownAt: string | null;
+}
 export interface Profile {
   id: string;
   createdAt: string;
-  settings: { sessionLength: SessionLength };
+  settings: Settings;
 }

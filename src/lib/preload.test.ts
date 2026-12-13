@@ -34,3 +34,26 @@ test("rejects when an image fails to load", async () => {
   f.made[1].settle(false);
   await expect(p).rejects.toThrow("load failed");
 });
+
+import { areLoaded } from "./preload";
+
+test("remembers which images have loaded, so a puzzle can be shown at once without a loading flash", async () => {
+  const f = fakeImages();
+  expect(areLoaded(["/c.jpeg", "/d.jpeg"])).toBe(false);
+  const p = preloadImages(["/c.jpeg", "/d.jpeg"], f.create);
+  f.made[0].settle(true);
+  await Promise.resolve();
+  expect(areLoaded(["/c.jpeg", "/d.jpeg"])).toBe(false);
+  f.made[1].settle(true);
+  await p;
+  expect(areLoaded(["/c.jpeg", "/d.jpeg"])).toBe(true);
+  expect(areLoaded(["/c.jpeg", "/e.jpeg"])).toBe(false);
+});
+
+test("a failed image is not remembered as loaded", async () => {
+  const f = fakeImages();
+  const p = preloadImages(["/f.jpeg"], f.create);
+  f.made[0].settle(false);
+  await expect(p).rejects.toThrow();
+  expect(areLoaded(["/f.jpeg"])).toBe(false);
+});

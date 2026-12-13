@@ -78,16 +78,48 @@ function lowerBound(sorted: string[], w: string): number {
 }
 
 /**
- * When to submit without Enter: "now" if the input is a word and no longer word starts with it,
- * "wait" if it is a word but the user may still be typing a longer one (car → carpet), "no" otherwise.
+ * What to do with the input as it is typed (words are only ever sent automatically):
+ * - "now": it is a word, and no longer word could still be meant, so send it at once. Longer words that
+ *   are only forms of it (pop → pops) do not count: they would be counted as the same word anyway.
+ * - "wait": it is a word, but the user may still be typing a longer one (car → carpet); send it after
+ *   a short pause in typing (idleDelayMs).
+ * - "no": not a word yet, but some word starts with it; keep typing.
+ * - "dead-end": no word starts with it (including a wrong first letter): it is wrong.
  */
-export function autoSubmitDecision(input: string, sortedWords: string[]): "now" | "wait" | "no" {
+export function autoSubmitDecision(
+  input: string,
+  sortedWords: string[],
+  baseOf: (w: string) => string = (w) => w,
+): "now" | "wait" | "no" | "dead-end" {
   const w = normaliseWord(input);
-  if (w.length < MIN_WORD_LENGTH) return "no";
+  if (w === "") return "no";
   const i = lowerBound(sortedWords, w);
-  if (sortedWords[i] !== w) return "no";
-  const next = sortedWords[i + 1];
-  return next !== undefined && next.startsWith(w) ? "wait" : "now";
+  if (i >= sortedWords.length || !sortedWords[i].startsWith(w)) return "dead-end";
+  if (w.length < MIN_WORD_LENGTH || sortedWords[i] !== w) return "no";
+  const base = baseOf(w);
+  for (let j = i + 1; j < sortedWords.length && sortedWords[j].startsWith(w); j++) {
+    if (baseOf(sortedWords[j]) !== base) return "wait";
+  }
+  return "now";
+}
+
+/** The pause (ms) after which a word that could still grow is sent: limits and the value before there is data. */
+export const IDLE_DELAY = { start: 450, min: 250, max: 600 } as const;
+/** Gaps between keys longer than this are thinking time, not typing speed. */
+const THINKING_PAUSE_MS = 1000;
+
+/**
+ * How long to wait after the last key before sending a word that could still grow: 2.5 × the user's
+ * usual gap between keys (median of the last 20 typing gaps), kept between 250 and 600 ms. Fast typists
+ * wait much less than the old fixed 600 ms; slow typists are not cut off mid-word.
+ */
+export function idleDelayMs(keyGapsMs: number[]): number {
+  const gaps = keyGapsMs.filter((g) => g > 0 && g < THINKING_PAUSE_MS).slice(-20);
+  if (gaps.length < 5) return IDLE_DELAY.start;
+  const sorted = [...gaps].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return Math.min(IDLE_DELAY.max, Math.max(IDLE_DELAY.min, Math.round(2.5 * median)));
 }
 
 /**

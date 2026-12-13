@@ -41,10 +41,9 @@ export async function recordRun(
 
   const summary = resultsSummary({
     score: result.score,
+    // Day One is an earlier standard score, so it counts for the standard PB (it is never shown as a comparison).
     previousScoresAtLevel: result.mode === "standard" && dayOne !== null ? [dayOne, ...earlier] : earlier,
-    dayOne,
     higherIsBetter,
-    comparableToDayOne: result.mode === "standard",
   });
   // The sparkline only shows recent runs, so the runs the page loaded are enough.
   const same = (r: DrillResult) => r.mode === result.mode && (result.mode === "standard" || r.levelStart === result.levelStart);

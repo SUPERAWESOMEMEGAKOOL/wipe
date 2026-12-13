@@ -1,16 +1,30 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { getTestResults } from "@/lib/db/queries";
+import { loadStats } from "@/lib/db/load";
+import { getProfile, getTestResults } from "@/lib/db/queries";
 import { DRILL_ORDER, DRILLS } from "@/lib/drills/registry";
 import { batteryStatus } from "@/lib/engine/battery";
-import { useLoad } from "@/lib/use-load";
+import { prefetchLoad, useLoad } from "@/lib/use-load";
+import { loadToday } from "@/app/today/load-today";
 import { SignOutButton } from "@/components/SignOutButton";
+import { WeeklyRecap } from "@/components/WeeklyRecap";
 import { ErrorText, LinkButton, Loading, Page } from "@/components/ui";
 
 export default function HomePage() {
-  const { data: results, error } = useLoad(() => getTestResults(createClient()));
+  const { data: results, error } = useLoad(() => getTestResults(createClient()), "results");
+  const baselineComplete = results ? batteryStatus(results, new Date()).baselineComplete : false;
+
+  // Load the main pages' data in the background, so they open straight away.
+  useEffect(() => {
+    if (!baselineComplete) return;
+    prefetchLoad("today", loadToday);
+    prefetchLoad("stats", () => loadStats(createClient()));
+    prefetchLoad("profile", () => getProfile(createClient()));
+  }, [baselineComplete]);
+
   if (error) return <Page title="Wipe"><ErrorText>{error}</ErrorText></Page>;
   if (!results) return <Page title="Wipe"><Loading /></Page>;
 
@@ -29,6 +43,7 @@ export default function HomePage() {
 
   return (
     <Page title="Wipe">
+      <WeeklyRecap results={results} />
       <LinkButton href="/today">Today&apos;s training</LinkButton>
       {status.checkpointDue && (
         <div className="flex flex-col gap-2 rounded border border-gray-300 p-3">
@@ -43,7 +58,7 @@ export default function HomePage() {
         </ul>
       </section>
       <div className="flex flex-wrap gap-3">
-        <LinkButton href="/profile" variant="secondary">Profile</LinkButton>
+        <LinkButton href="/stats" variant="secondary">Stats</LinkButton>
         <LinkButton href="/settings" variant="secondary">Settings</LinkButton>
         <SignOutButton />
       </div>

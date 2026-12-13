@@ -6,7 +6,7 @@ import type { DrillResult } from "@/lib/drills/types";
 import type { ResultsSummary } from "@/lib/engine/progress";
 import { Button, ErrorText } from "@/components/ui";
 import { Sparkline } from "./Sparkline";
-import { formatChange, formatScore } from "./format";
+import { formatScore } from "./format";
 
 export function ResultsScreen({ result, summary, history, onAgain, onNext, nextLabel = "Next", offerLevelUp, onLevelUp }: {
   result: DrillResult;
@@ -46,7 +46,6 @@ export function ResultsScreen({ result, summary, history, onAgain, onNext, nextL
           {!summary.isNewPb && summary.pb !== null && summary.pbDelta !== null && (
             <li>PB at this level: {formatScore(result.drillId, summary.pb)} ({summary.pbDelta === 0 ? "equal" : `${unit(summary.pbDelta)} ${(summary.pbDelta > 0) === def.higherIsBetter ? "better" : "off"}`})</li>
           )}
-          {summary.vsDayOne !== null && <li>{formatChange(summary.vsDayOne)} vs Day One</li>}
         </ul>
       )}
       <Sparkline values={history} />

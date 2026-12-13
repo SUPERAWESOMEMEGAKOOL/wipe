@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Wipe",
-  description: "Train memory, thinking, language, reaction time and mental arithmetic, and track your progress against your own Day One.",
+  description: "Train memory, thinking, language, reaction time and mental arithmetic, and track your own progress over time.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

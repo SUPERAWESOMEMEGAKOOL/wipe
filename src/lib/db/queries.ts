@@ -5,7 +5,7 @@ import type { SkillState } from "@/lib/engine/skill-state";
 import type { PlannedDrill } from "@/lib/engine/planner";
 import type { LevelHistory } from "@/lib/engine/level-history";
 import { drillResultToRow, isUniqueViolation, rowToDrillResult, rowToSkillState, rowToTestResult, skillStateToRow } from "./mappers";
-import type { DrillRunRow, Profile, SaveOutcome, SessionLength, SkillStateRow, TestResult, TestResultRow } from "./types";
+import type { DrillRunRow, Profile, SaveOutcome, Settings, SkillStateRow, TestResult, TestResultRow } from "./types";
 
 /** All database access goes through this file. RLS limits every query to the signed-in user. */
 
@@ -21,13 +21,24 @@ export async function getUserId(sb: SupabaseClient): Promise<string | null> {
 export async function getProfile(sb: SupabaseClient): Promise<Profile> {
   const { data, error } = await sb.from("profiles").select("id, created_at, settings").single();
   if (error) fail("load your profile", error);
-  return { id: data.id, createdAt: data.created_at, settings: { sessionLength: data.settings?.sessionLength ?? "normal" } };
+  const s = data.settings ?? {};
+  return {
+    id: data.id,
+    createdAt: data.created_at,
+    settings: {
+      sessionLength: s.sessionLength ?? "normal",
+      weeklyRecap: s.weeklyRecap ?? true,
+      recapShownAt: typeof s.recapShownAt === "string" ? s.recapShownAt : null,
+    },
+  };
 }
 
-export async function updateSessionLength(sb: SupabaseClient, length: SessionLength): Promise<void> {
-  const profile = await getProfile(sb);
-  const { error } = await sb.from("profiles").update({ settings: { ...profile.settings, sessionLength: length } }).eq("id", profile.id);
-  if (error) fail("save your settings", error);
+/** Changes some settings and keeps the rest (including any this version of the app does not know). */
+export async function updateSettings(sb: SupabaseClient, patch: Partial<Settings>): Promise<void> {
+  const { data, error } = await sb.from("profiles").select("id, settings").single();
+  if (error) fail("load your settings", error);
+  const { error: saveError } = await sb.from("profiles").update({ settings: { ...(data.settings ?? {}), ...patch } }).eq("id", data.id);
+  if (saveError) fail("save your settings", saveError);
 }
 
 export async function getTestResults(sb: SupabaseClient): Promise<TestResult[]> {
@@ -117,12 +128,13 @@ export async function recordDrillRun(
 export async function getDrillRuns(sb: SupabaseClient, drillId: DrillId, limit = 50): Promise<DrillResult[]> {
   const { data, error } = await sb
     .from("drill_runs")
-    .select("session_id, drill_id, mode, level_start, level_end, score, accuracy, median_rt_ms, at_standard_settings, ended_early, trials, started_at, duration_ms")
+    .select("session_id, drill_id, mode, level_start, level_end, score, accuracy, median_rt_ms, at_standard_settings, ended_early, started_at, duration_ms")
     .eq("drill_id", drillId)
     .order("started_at", { ascending: false })
     .limit(limit);
   if (error) fail("load your history", error);
-  return (data as DrillRunRow[]).map(rowToDrillResult).reverse();
+  // Trial details are only written (for tuning the engine later), never shown, so they are not downloaded here.
+  return (data as Omit<DrillRunRow, "trials">[]).map((row) => rowToDrillResult({ ...row, trials: [] })).reverse();
 }
 
 /**

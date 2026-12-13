@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { clearLoadCache } from "@/lib/use-load";
 import { Button } from "./ui";
 
 export function SignOutButton() {
@@ -11,6 +12,7 @@ export function SignOutButton() {
       variant="secondary"
       onClick={async () => {
         await createClient().auth.signOut();
+        clearLoadCache();
         router.replace("/");
         router.refresh();
       }}
