@@ -12,19 +12,32 @@ export interface MenuItem {
   note?: string;
 }
 
+/** Signs out and starts the app again from the front page. */
+export async function logOut() {
+  await createClient().auth.signOut();
+  clearLoadCache();
+  // A full reload on purpose (not router.push): every page and its in-memory data start again as signed out.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign("/");
+}
+
+/** The signed-in user's email, read from the stored session (no network request). */
+export function useEmail(): string | null {
+  const [email, setEmail] = useState<string | null>(null);
+  useEffect(() => {
+    createClient().auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? null));
+  }, []);
+  return email;
+}
+
 /** The three-line menu, top right. Opens a panel from the right; Esc, the backdrop or a link closes it. */
 /** signedIn: null while unknown. Signed-out menus have no profile or Log out. */
-export function SiteMenu({ items, signedIn }: { items: MenuItem[]; signedIn: boolean | null }) {
+export function SiteMenu({ items, signedIn, className = "" }: { items: MenuItem[]; signedIn: boolean | null; className?: string }) {
   const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState<string | null>(null);
+  const email = useEmail();
   const first = useRef<HTMLAnchorElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const waiting = items.some((i) => i.note);
-
-  useEffect(() => {
-    // Read from the stored session: no network request.
-    createClient().auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? null));
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -38,17 +51,9 @@ export function SiteMenu({ items, signedIn }: { items: MenuItem[]; signedIn: boo
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  async function logOut() {
-    await createClient().auth.signOut();
-    clearLoadCache();
-    // A full reload on purpose (not router.push): every page and its in-memory data start again as signed out.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/");
-  }
-
   const bar = "absolute left-0 h-[1.5px] w-6 rounded bg-gray-900 transition-[transform,opacity] duration-300 ease-out";
   return (
-    <>
+    <div className={className}>
       <button
         ref={button}
         type="button"
@@ -103,6 +108,6 @@ export function SiteMenu({ items, signedIn }: { items: MenuItem[]; signedIn: boo
           Log out
         </button>}
       </nav>
-    </>
+    </div>
   );
 }

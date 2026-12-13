@@ -1,5 +1,7 @@
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PerspectiveCamera, Plane, Points, PointsMaterial,
+  AlwaysStencilFunc, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, DecrementWrapStencilOp, FrontSide, Group, IncrementWrapStencilOp,
+  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, NotEqualStencilFunc, PerspectiveCamera, Plane, PlaneGeometry, Points, PointsMaterial,
+  ReplaceStencilOp,
   Scene, SRGBColorSpace, Vector3, WebGLRenderer,
 } from "three";
 import { ANCHORS, brainPlexus, brainSolids, type AnchorName } from "./brain-mesh";
@@ -44,7 +46,7 @@ export function createBrainScene(
   canvas: HTMLCanvasElement,
   opts: { reducedMotion: boolean; onFrame: (anchors: Record<AnchorName, { x: number; y: number; front: boolean }>) => void },
 ): BrainScene {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.localClippingEnabled = true;
@@ -76,16 +78,44 @@ export function createBrainScene(
   brain.add(new LineSegments(geometries[0], materials[0]));
   brain.add(new Points(geometries[1], materials[1]));
   brain.add(new Points(geometries[2], materials[2]));
-  // The filled part: the brain's own shape as a soft grey volume below the level. Both sides of each
-  // surface are drawn, so the open top (where the level cuts it) reads as the liquid's surface.
+  // The liquid: the brain's own shape below the level, in one flat solid colour (so nothing darkens
+  // where its parts overlap), and a flat, lighter surface on top. Neither writes depth, so the network
+  // is still drawn over them. The surface is drawn only
+  // where the level cuts through the inside of the shape: the classic stencil "cap" (back faces add 1,
+  // front faces take 1 away; wherever the count is not 0, the surface is inside the brain).
   const solids = brainSolids();
-  const fillMaterial = new MeshBasicMaterial({
-    color: 0x6b7280, transparent: true, opacity: 0.22, side: DoubleSide, depthWrite: false, clippingPlanes: [fullPart],
+  const stencilPass = (side: typeof FrontSide | typeof BackSide) => new MeshBasicMaterial({
+    side, colorWrite: false, depthWrite: false, depthTest: false, clippingPlanes: [fullPart],
+    stencilWrite: true, stencilFunc: AlwaysStencilFunc,
+    stencilFail: side === BackSide ? IncrementWrapStencilOp : DecrementWrapStencilOp,
+    stencilZFail: side === BackSide ? IncrementWrapStencilOp : DecrementWrapStencilOp,
+    stencilZPass: side === BackSide ? IncrementWrapStencilOp : DecrementWrapStencilOp,
   });
-  for (const g of solids) brain.add(new Mesh(g, fillMaterial));
-  brain.add(new LineSegments(geometries[0], materials[3]));
-  brain.add(new Points(geometries[1], materials[4]));
-  brain.add(new Points(geometries[2], materials[5]));
+  const liquidMaterials = [
+    stencilPass(BackSide),
+    stencilPass(FrontSide),
+    new MeshBasicMaterial({ color: 0xc2c5cb, side: FrontSide, depthWrite: false, clippingPlanes: [fullPart] }),
+    new MeshBasicMaterial({
+      color: 0xdcdee2, depthWrite: false,
+      stencilWrite: true, stencilRef: 0, stencilFunc: NotEqualStencilFunc,
+      stencilFail: ReplaceStencilOp, stencilZFail: ReplaceStencilOp, stencilZPass: ReplaceStencilOp,
+    }),
+  ] as const;
+  for (const g of solids) {
+    const back = new Mesh(g, liquidMaterials[0]); back.renderOrder = 1;
+    const front = new Mesh(g, liquidMaterials[1]); front.renderOrder = 1;
+    const body = new Mesh(g, liquidMaterials[2]); body.renderOrder = 2;
+    brain.add(back, front, body);
+  }
+  const surfaceGeometry = new PlaneGeometry(4, 4);
+  const surface = new Mesh(surfaceGeometry, liquidMaterials[3]);
+  surface.renderOrder = 3; // after the stencil passes and the body
+  scene.add(surface);
+  // The network under the liquid stays crisp on top of it.
+  for (const o of [new LineSegments(geometries[0], materials[3]), new Points(geometries[1], materials[4]), new Points(geometries[2], materials[5])]) {
+    o.renderOrder = 4;
+    brain.add(o);
+  }
 
   // Empty and full heights, with room for the tilt (which moves points up and down a little as it turns).
   let minY = Infinity, maxY = -Infinity;
@@ -93,7 +123,18 @@ export function createBrainScene(
   const empty = minY - 0.15, full = maxY + 0.15;
   let fillTarget = empty;
   let fillLevel = empty;
-  const setLevel = (y: number) => { fillLevel = y; fullPart.constant = y; emptyPart.constant = -y; };
+  // The surface's tilt (radians, about x and z): it sways a little, more while the level is moving.
+  const up = new Vector3(), point = new Vector3(), Z = new Vector3(0, 0, 1);
+  let sway = 0;
+  const setSurface = (y: number, tiltX: number, tiltZ: number) => {
+    up.set(tiltZ, 1, tiltX).normalize();
+    point.set(0, y, 0);
+    fullPart.normal.copy(up).negate(); fullPart.constant = up.dot(point); // keeps what is below
+    emptyPart.normal.copy(up); emptyPart.constant = -up.dot(point); // keeps what is above
+    surface.position.copy(point);
+    surface.quaternion.setFromUnitVectors(Z, up);
+  };
+  const setLevel = (y: number) => { fillLevel = y; setSurface(y, 0, 0); };
   setLevel(empty);
   scene.add(brain);
 
@@ -126,10 +167,15 @@ export function createBrainScene(
     last = now;
     speed += (target - speed) * Math.min(1, dt * 4);
     brain.rotation.y += speed * dt;
-    if (fillLevel !== fillTarget) {
-      // Rises gently to the new level (at once with reduced motion).
-      const next = opts.reducedMotion ? fillTarget : fillLevel + (fillTarget - fillLevel) * Math.min(1, dt * 1.8);
-      setLevel(Math.abs(next - fillTarget) < 0.001 ? fillTarget : next);
+    if (opts.reducedMotion) {
+      if (fillLevel !== fillTarget) setLevel(fillTarget); // straight to the level, no movement
+    } else {
+      // Rises gently to the new level; the surface sways, more while it moves, then settles to a slow lap.
+      const moving = Math.abs(fillTarget - fillLevel);
+      fillLevel += (fillTarget - fillLevel) * Math.min(1, dt * 1.2);
+      sway += (Math.min(0.14, 0.025 + moving * 0.6) - sway) * Math.min(1, dt * 2);
+      const t = now / 1000;
+      setSurface(fillLevel, sway * Math.sin(t * 1.9), sway * 0.7 * Math.sin(t * 1.3 + 1));
     }
     renderer.render(scene, camera);
 
@@ -168,7 +214,8 @@ export function createBrainScene(
       observer.disconnect();
       geometries.forEach((g) => g.dispose());
       solids.forEach((g) => g.dispose());
-      fillMaterial.dispose();
+      liquidMaterials.forEach((m) => m.dispose());
+      surfaceGeometry.dispose();
       materials.forEach((m) => m.dispose());
       dot.dispose();
       renderer.dispose();

@@ -44,8 +44,12 @@ export function menuItems(data: Pick<HomeData, "signedIn" | "results"> | null): 
   ];
 }
 
-/** The logo (top left, back to the front page) and the menu (top right), on every page. */
-export function SiteHeader() {
+/**
+ * The logo (top left, back to the front page) and the menu (top right), on every page.
+ * `sideNav`: the page lists the menu down its left side on wide screens (the front page), so the
+ * three-line button is only for narrow screens there.
+ */
+export function SiteHeader({ sideNav = false }: { sideNav?: boolean }) {
   // Same key as the front page, so it is loaded once and shared.
   const { data } = useLoad(loadHome, "home");
   return (
@@ -53,7 +57,7 @@ export function SiteHeader() {
       <Link href="/" className="rounded text-xl font-semibold tracking-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400">
         Wipe
       </Link>
-      <SiteMenu items={menuItems(data)} signedIn={data ? data.signedIn : null} />
+      <SiteMenu items={menuItems(data)} signedIn={data ? data.signedIn : null} className={sideNav ? "md:hidden" : ""} />
     </header>
   );
 }
