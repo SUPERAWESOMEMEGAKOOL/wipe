@@ -77,3 +77,11 @@ export function reactionTimeMs(goAt: number | null, pressAt: number): number {
   if (goAt === null) return 0;
   return Math.max(0, Math.round(pressAt - goAt));
 }
+
+/**
+ * True for a press that counts: a left click, a touch or a pen. Right and middle clicks, and Ctrl-click
+ * (a right click on a Mac), do not start or answer a try.
+ */
+export function isPrimaryPress(e: { button: number; ctrlKey: boolean }): boolean {
+  return e.button === 0 && !e.ctrlKey;
+}

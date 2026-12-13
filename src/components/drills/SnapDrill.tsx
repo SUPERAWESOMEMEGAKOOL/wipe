@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import { getLevelParams } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
 import {
-  isValidTrial, onShown, randomForeperiod, reactionTimeMs, scoreSnap, snapAccuracy, snapRunOutcome, type SnapTrial,
+  isPrimaryPress, isValidTrial, onShown, randomForeperiod, reactionTimeMs, scoreSnap, snapAccuracy, snapRunOutcome, type SnapTrial,
 } from "@/lib/drills/snap/snap";
 import { createRng } from "@/lib/random";
 import type { DrillProps, TrialRecord } from "@/lib/drills/types";
@@ -160,7 +160,9 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
       role="button"
       tabIndex={0}
       aria-live="polite"
-      onPointerDown={(e) => onPress(e.timeStamp)}
+      onPointerDown={(e) => { if (isPrimaryPress(e)) onPress(e.timeStamp); }}
+      // The context menu would cover the screen in the middle of a try.
+      onContextMenu={(e) => e.preventDefault()}
       className={`fixed inset-0 z-50 flex select-none flex-col items-center justify-center gap-4 p-6 text-center ${LOOK[phase]}`}
     >
       <p className="absolute top-4 text-sm opacity-80">{validCount} / {target}</p>

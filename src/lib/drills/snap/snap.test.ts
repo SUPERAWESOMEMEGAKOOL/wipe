@@ -106,3 +106,13 @@ test("reaction time is press minus shown, and a press before green is measured i
   expect(isValidTrial({ rtMs: reactionTimeMs(null, 1260), falseStart: false })).toBe(false);
   expect(reactionTimeMs(1016.7, 1010)).toBe(0);
 });
+
+import { isPrimaryPress } from "./snap";
+
+test("only a primary press counts (left click, touch, pen); right and middle clicks do not", () => {
+  expect(isPrimaryPress({ button: 0, ctrlKey: false })).toBe(true);
+  expect(isPrimaryPress({ button: 2, ctrlKey: false })).toBe(false);
+  expect(isPrimaryPress({ button: 1, ctrlKey: false })).toBe(false);
+  // Ctrl-click opens the context menu on a Mac, like a right click.
+  expect(isPrimaryPress({ button: 0, ctrlKey: true })).toBe(false);
+});
