@@ -15,6 +15,8 @@ export interface WordBurstState {
   letter: string;
   accepted: string[];
   submissions: number;
+  /** Submissions that repeated a word already used. Not counted as words, and not against accuracy. */
+  duplicates: number;
 }
 
 /** A training letter. Never the baseline letter, so training does not inflate "vs Day One". */
@@ -27,7 +29,7 @@ export function normaliseWord(raw: string): string {
 }
 
 export function createWordBurst(letter: string): WordBurstState {
-  return { letter: letter.toLowerCase(), accepted: [], submissions: 0 };
+  return { letter: letter.toLowerCase(), accepted: [], submissions: 0, duplicates: 0 };
 }
 
 /**
@@ -51,7 +53,8 @@ export function submitWord(
   else if (s.accepted.includes(w) || s.accepted.includes(base)) outcome = "duplicate";
   else if (!isWord(w)) outcome = "not-a-word";
   else return { state: { ...counted, accepted: [...counted.accepted, base] }, outcome: "accepted", shown: base };
-  return { state: counted, outcome, shown: outcome === "duplicate" ? base : w };
+  const state = outcome === "duplicate" ? { ...counted, duplicates: counted.duplicates + 1 } : counted;
+  return { state, outcome, shown: outcome === "duplicate" ? base : w };
 }
 
 /** Reads a <letter>.forms.txt file: one "inflected base" pair per line. */
@@ -87,8 +90,13 @@ export function autoSubmitDecision(input: string, sortedWords: string[]): "now" 
   return next !== undefined && next.startsWith(w) ? "wait" : "now";
 }
 
+/**
+ * Score = different words. Accuracy = accepted words out of real attempts: repeats are left out, because a
+ * word sent by itself when the user retyped one they had already used is not a wrong word.
+ */
 export function wordBurstScore(s: WordBurstState): { score: number; accuracy: number | null } {
-  return { score: s.accepted.length, accuracy: s.submissions === 0 ? null : s.accepted.length / s.submissions };
+  const attempts = s.submissions - s.duplicates;
+  return { score: s.accepted.length, accuracy: attempts === 0 ? null : s.accepted.length / attempts };
 }
 
 export interface WordData {

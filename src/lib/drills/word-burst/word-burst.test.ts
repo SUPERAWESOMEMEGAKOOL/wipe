@@ -22,11 +22,20 @@ test("empty input is ignored", () => {
   expect(r.state.submissions).toBe(0);
 });
 
-test("score and accuracy", () => {
+test("score and accuracy: a repeated word is not counted, and does not count against accuracy", () => {
   let s = createWordBurst("a");
   for (const raw of ["ant", "an", "axq", "ant"]) s = submitWord(s, raw, isWord).state;
-  expect(wordBurstScore(s)).toEqual({ score: 2, accuracy: 0.5 });
+  // 2 accepted out of 3 real attempts (ant, an, axq); the second "ant" is only a repeat.
+  expect(wordBurstScore(s)).toEqual({ score: 2, accuracy: 2 / 3 });
+  expect(s.duplicates).toBe(1);
   expect(wordBurstScore(createWordBurst("a"))).toEqual({ score: 0, accuracy: null });
+});
+
+test("repeats alone do not lower accuracy", () => {
+  let s = createWordBurst("a");
+  s = submitWord(s, "ant", isWord).state;
+  for (let i = 0; i < 5; i++) s = submitWord(s, "ant", isWord).state;
+  expect(wordBurstScore(s)).toEqual({ score: 1, accuracy: 1 });
 });
 
 test("normaliseWord", () => {
