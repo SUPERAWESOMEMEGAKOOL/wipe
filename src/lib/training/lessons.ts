@@ -72,14 +72,14 @@ export const GUIDES: Record<Skill, SkillGuide> = {
       {
         title: "React, don't guess",
         body: [
-          "The wait before the screen changes is random, so guessing the moment doesn't work. Presses under 100 ms are thrown out, and early presses only lose you the try.",
+          "The wait before the screen changes is random, so guessing the moment doesn't work. Early presses, and presses under 100 ms, don't count: the try is repeated, and too many start the test again.",
           "Stay relaxed and let the colour change set you off.",
         ],
       },
       {
         title: "Warm up and test in good conditions",
         body: [
-          "Your first try or two is often slower. Take a couple of warm-ups before a standard test.",
+          "Your first try or two is often slower, so don't judge a test by its first press.",
           "Tiredness and distractions slow everyone down. Choose a time when you're alert.",
         ],
       },
@@ -109,7 +109,7 @@ export const GUIDES: Record<Skill, SkillGuide> = {
         title: "See the shape",
         body: [
           "Picture the path the lit tiles draw: a line, a corner, a zigzag, a triangle. Shapes are easier to keep than a list of positions.",
-          "When the sequence grows by one, you only add one step to a shape you already know.",
+          "Each round is a new sequence, so build the shape fresh each time.",
         ],
       },
       {
@@ -185,8 +185,8 @@ export const GUIDES: Record<Skill, SkillGuide> = {
       {
         title: "Cluster, then switch",
         body: [
-          "Strong scorers find a small group of related words (animals, foods, things in a kitchen), use it up, and switch to a new group as soon as it slows down.",
-          "When you've had nothing for a few seconds, switch.",
+          "Words come in small groups that sound alike, like the second-letter groups above or rhymes (sand, stand, strand). Use a group up, then switch to a new one.",
+          "Switching often is what goes with higher scores. When you've had nothing for a few seconds, switch.",
         ],
         source: "Troyer, Moscovitch & Winocur (1997), Neuropsychology",
       },
@@ -225,7 +225,7 @@ export const GUIDES: Record<Skill, SkillGuide> = {
         title: "Eyes on the screen",
         body: [
           "Every glance down breaks your rhythm and hides the next word. Keep your eyes on the text and read a word ahead while you type.",
-          "If you can't yet type without looking, practise slowly until you can. It's slower for a week and faster for good.",
+          "If you can't yet type without looking, practise slowly until you can. It's slower at first, then faster.",
         ],
       },
       {

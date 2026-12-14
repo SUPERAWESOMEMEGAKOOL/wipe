@@ -53,3 +53,15 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
+
+/*
+ * Scrollbars show only while scrolling: ScrollbarFade adds "scrolling" to <html> and takes it off a second
+ * after the last scroll. They keep their (thin) width throughout, so nothing on the page shifts.
+ */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+html.scrolling {
+  scrollbar-color: rgb(156 163 175) transparent;
+}

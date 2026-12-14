@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { logOut, type MenuItem } from "./SiteMenu";
 import { Avatar } from "@/components/Avatar";
+import { scrollToSection } from "./scroll-to-section";
 
 const linkClass =
   "flex items-baseline gap-3 rounded-md px-3 py-2.5 -mx-3 text-xl text-gray-900 transition-colors hover:bg-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400";
@@ -16,7 +17,7 @@ export function SideNav({ items, signedIn, className = "" }: { items: MenuItem[]
     <nav aria-label="Menu" className={`flex flex-col gap-1.5 ${className}`}>
       {items.map((item) =>
         item.href ? (
-          <Link key={item.href} href={item.href} className={linkClass}>
+          <Link key={item.href} href={item.href} className={linkClass} onClick={(e) => { if (item.href && scrollToSection(item.href)) e.preventDefault(); }}>
             <span>{item.label}</span>
             {item.note && <span className="text-sm text-gray-500">{item.note}</span>}
           </Link>

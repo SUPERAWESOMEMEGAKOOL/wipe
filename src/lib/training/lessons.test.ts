@@ -24,3 +24,24 @@ describe("training guides", () => {
     expect(isSkill("toString")).toBe(false);
   });
 });
+
+describe("tips match how Wipe's tests work", () => {
+  const text = (skill: Skill) => GUIDES[skill].lessons.flatMap((l) => [l.title, ...l.body, ...(l.example ?? [])]).join("\n");
+
+  it("memory: Chain draws a new sequence each round, so no tip says it extends the last one", () => {
+    expect(text("memory")).not.toMatch(/add one step to a shape you already know/i);
+  });
+  it("reaction: no tip asks for warm-ups the app has no way to do, and early presses are repeated, not lost", () => {
+    expect(text("reaction")).not.toMatch(/warm-ups? before a standard test/i);
+    expect(text("reaction")).not.toMatch(/lose you the try/i);
+    expect(text("reaction")).toMatch(/repeated/i);
+  });
+  it("typing: no unsourced promise about how long it takes", () => {
+    expect(text("typing")).not.toMatch(/for a week/i);
+  });
+  it("language: the cited study is about switching, so the tip says to switch often", () => {
+    const lesson = GUIDES.language.lessons.find((l) => l.source?.startsWith("Troyer"));
+    expect(lesson?.body.join(" ")).toMatch(/switch/i);
+    expect(lesson?.body.join(" ")).not.toMatch(/animals, foods/i);
+  });
+});

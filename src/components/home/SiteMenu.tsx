@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { clearLoadCache } from "@/lib/use-load";
 import { Avatar } from "@/components/Avatar";
+import { scrollToSection } from "./scroll-to-section";
 
 export interface MenuItem {
   /** Leave out for a plain label (the user's name). */
@@ -106,7 +107,7 @@ export function SiteMenu({ items, signedIn, className = "" }: { items: MenuItem[
             key={item.href}
             ref={i === 0 ? first : undefined}
             href={item.href}
-            onClick={() => setOpen(false)}
+            onClick={(e) => { setOpen(false); if (scrollToSection(item.href)) e.preventDefault(); }}
             className="flex items-center justify-between rounded-md px-2 py-2.5 text-lg text-gray-900 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400"
           >
             {item.label}
