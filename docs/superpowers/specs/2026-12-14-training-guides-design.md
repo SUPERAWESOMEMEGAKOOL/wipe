@@ -45,3 +45,9 @@ Same tip-by-tip format. Each tip teaches one method on three problems (five tabl
 - Add the tens, then the ones (base-ten blocks); round up, then take back (number line); subtract by counting up (number line hops); split to multiply (area grid in blue and orange parts); know the tables both ways (12 × 12 grid that fills in).
 - **Only the steps answered so far and the current one show.** The next step appears once the current one is answered (owner: "first make the user submit the answer to 40 plus 30, and then 7 plus 8 shows up").
 - A correct answer moves on by itself (no Enter, like Sprint). Timing, tuned with the owner: about 0.22 s beat (box turns green) before the next step slides in; a finished problem holds about 0.65 s, then fades to the next. Reduced motion: no slides or fades.
+
+## Memory guide (owner, 2026-12-14)
+Same tip-by-tip format, built on the Chain test's 3×3 grid at its speed (500 ms per tile, 250 ms apart):
+- See the shape (a line draws the shape after the sequence, then fades); chunk it (groups of three, each its own colour, with a pause between); give the tiles numbers (1–9 like a phone keypad; the digits build up as the tiles play and hide before the user's turn).
+- The user repeats each sequence by tapping tiles or pressing 1–9. A miss shows "Not quite. Watch again." and replays the round; nothing is scored.
+- Build a memory palace: five drawn objects (not emoji, so they look the same everywhere) are left one per room along a route, each with a short story; then the user walks the route again and picks what was in each room. A wrong pick just shakes.

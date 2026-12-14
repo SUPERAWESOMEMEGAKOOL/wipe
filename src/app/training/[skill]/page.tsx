@@ -4,12 +4,14 @@ import { GUIDES, isSkill } from "@/lib/training/lessons";
 import { Actions, Card, LinkButton, Page } from "@/components/ui";
 import { TypingGuide } from "@/components/training/TypingGuide";
 import { ArithmeticGuide } from "@/components/training/ArithmeticGuide";
+import { MemoryGuide } from "@/components/training/MemoryGuide";
 import type { Skill } from "@/lib/drills/types";
 
 /** Skills whose training is a visual, tip-by-tip guide; the others still show text. */
 const VISUAL_GUIDES: Partial<Record<Skill, (props: { testHref: string }) => React.ReactNode>> = {
   typing: TypingGuide,
   arithmetic: ArithmeticGuide,
+  memory: MemoryGuide,
 };
 
 export function generateStaticParams() {
