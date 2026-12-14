@@ -6,6 +6,7 @@ import { TypingGuide } from "@/components/training/TypingGuide";
 import { ArithmeticGuide } from "@/components/training/ArithmeticGuide";
 import { MemoryGuide } from "@/components/training/MemoryGuide";
 import { ThinkingGuide } from "@/components/training/ThinkingGuide";
+import { ReactionGuide } from "@/components/training/ReactionGuide";
 import type { Skill } from "@/lib/drills/types";
 
 /** Skills whose training is a visual, tip-by-tip guide; the others still show text. */
@@ -14,6 +15,7 @@ const VISUAL_GUIDES: Partial<Record<Skill, (props: { testHref: string }) => Reac
   arithmetic: ArithmeticGuide,
   memory: MemoryGuide,
   thinking: ThinkingGuide,
+  reaction: ReactionGuide,
 };
 
 export function generateStaticParams() {

@@ -57,3 +57,10 @@ Owner chose **real MaRs-IB puzzles** over self-drawn teaching puzzles (keeps the
 - Read the rows / then the columns: a frame sweeps rows (or columns) while the others dim; the user picks every feature that changes (Colour, Size, Shape, Position, or Nothing). What changes in each puzzle was worked out by looking at it: rows 5 colour, 7 shape, 25 colour + position; columns 68 colour, 9 position, 20 shape + colour.
 - Picture the answer first (the gap pulses; "I've pictured it"; then find it); rule out, then choose (cross out the three that break a rule); mind the clock (the test's 30 s, a nudge after 20 s, then the answer is shown either way).
 - The MaRs-IB credit (CC BY-NC 3.0) is listed under Sources.
+
+## Reaction guide (owner, 2026-12-14)
+Same tip-by-tip format, each tip a small Snap in a box (red for a random 1–4 s, then green; Snap's rules: a press on red, or under 100 ms, does not count and the try repeats). Times show only on the tip; nothing is saved.
+- Be ready before the change: 3 tries from the lap, 3 with a finger resting, then the two medians as bars.
+- React, don't guess: 5 tries; a strip marks each random wait.
+- Your first tries are slower: 8 tries as bars (first two in orange), then the first two against the rest.
+- A fourth tip on device delay was mocked up and **removed by the owner**.
