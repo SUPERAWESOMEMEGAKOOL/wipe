@@ -51,3 +51,9 @@ Same tip-by-tip format, built on the Chain test's 3×3 grid at its speed (500 ms
 - See the shape (a line draws the shape after the sequence, then fades); chunk it (groups of three, each its own colour, with a pause between); give the tiles numbers (1–9 like a phone keypad; the digits build up as the tiles play and hide before the user's turn).
 - The user repeats each sequence by tapping tiles or pressing 1–9. A miss shows "Not quite. Watch again." and replays the round; nothing is scored.
 - Build a memory palace: five drawn objects (not emoji, so they look the same everywhere) are left one per room along a route, each with a short story; then the user walks the route again and picks what was in each room. A wrong pick just shakes.
+
+## Thinking guide (owner, 2026-12-14)
+Owner chose **real MaRs-IB puzzles** over self-drawn teaching puzzles (keeps the "established items only" rule). Only training-pool items are used, never the baseline or practice ones (a test checks this). Because each puzzle is one flat image, highlights work on whole rows, columns and cells, not on single features.
+- Read the rows / then the columns: a frame sweeps rows (or columns) while the others dim; the user picks every feature that changes (Colour, Size, Shape, Position, or Nothing). What changes in each puzzle was worked out by looking at it: rows 5 colour, 7 shape, 25 colour + position; columns 68 colour, 9 position, 20 shape + colour.
+- Picture the answer first (the gap pulses; "I've pictured it"; then find it); rule out, then choose (cross out the three that break a rule); mind the clock (the test's 30 s, a nudge after 20 s, then the answer is shown either way).
+- The MaRs-IB credit (CC BY-NC 3.0) is listed under Sources.
