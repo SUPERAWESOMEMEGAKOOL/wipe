@@ -14,6 +14,7 @@ import { WeeklyRecap } from "@/components/WeeklyRecap";
 import { BrainStage, type SkillBox } from "@/components/home/BrainStage";
 import { Stars } from "@/components/home/Stars";
 import { todayFill } from "@/lib/engine/today-fill";
+import { homeDayLabel } from "@/lib/engine/day";
 import { SiteHeader, loadHome, menuItems } from "@/components/SiteHeader";
 import { SideNav } from "@/components/home/SideNav";
 import { TrainingSection } from "@/components/home/TrainingSection";
@@ -62,9 +63,9 @@ export default function HomePage() {
           />
           <div className="relative min-w-0 flex-1">
             <BrainStage skills={SKILLS} fill={today?.fraction ?? 0} done={today?.done ?? []} />
-            {today && (
+            {data?.day && (
               <p className="pointer-events-none absolute inset-x-0 top-[57%] text-center text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500 md:top-auto md:bottom-[5%]">
-                {today.done.length === DRILL_ORDER.length ? "Today · all done" : `Today · ${today.done.length} of ${DRILL_ORDER.length}`}
+                {homeDayLabel(data.day)}
               </p>
             )}
             {status && !status.baselineComplete && (

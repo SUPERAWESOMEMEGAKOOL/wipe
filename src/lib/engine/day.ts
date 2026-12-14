@@ -1,4 +1,6 @@
+import { DRILL_ORDER } from "@/lib/drills/registry";
 import type { DrillId } from "@/lib/drills/types";
+import { DAY_COUNT, dayScore } from "./daily-score";
 
 /**
  * Today's score so far: the day's session (null before the first test of the day), whether the user has
@@ -16,4 +18,12 @@ export function countsToday(day: DayState, drillId: DrillId): boolean {
 /** The day's session is stored with planned_drills = { kind: "daily" }; older sessions held a plan (an array). */
 export function isDailySession(planned: unknown): boolean {
   return typeof planned === "object" && planned !== null && (planned as { kind?: unknown }).kind === "daily";
+}
+
+/** The front page's line under the brain: "Today · 2 of 3", then "Today · 1,840 / 3,000" (and "· final"). */
+export function homeDayLabel(day: DayState): string {
+  const n = dayScore(day.runs).all.length;
+  if (n < DAY_COUNT) return `Today · ${n} of ${DAY_COUNT}`;
+  const final = day.locked || n === DRILL_ORDER.length ? " · final" : "";
+  return `Today · ${dayScore(day.runs).total.toLocaleString("en-US")} / 3,000${final}`;
 }

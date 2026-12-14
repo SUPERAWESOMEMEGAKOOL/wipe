@@ -6,6 +6,8 @@ import { getAvatar, getRunDrillsSince, getTestResults } from "@/lib/db/queries";
 import type { TestResult } from "@/lib/db/types";
 import { batteryStatus } from "@/lib/engine/battery";
 import { startOfToday } from "@/lib/engine/today-fill";
+import { getDay } from "@/lib/db/day";
+import type { DayState } from "@/lib/engine/day";
 import { useLoad } from "@/lib/use-load";
 import { displayName } from "@/lib/display-name";
 import { SiteMenu, type MenuItem } from "@/components/home/SiteMenu";
@@ -20,19 +22,23 @@ export interface HomeData {
   results: TestResult[] | null;
   /** Today's training rounds (drill and start time); tests are in `results`. */
   runsToday: { drillId: string; at: string }[];
+  /** Today's score so far (null when signed out). */
+  day: DayState | null;
 }
 
 export async function loadHome(): Promise<HomeData> {
   const sb = createClient();
   const { data } = await sb.auth.getSession();
-  if (!data.session) return { signedIn: false, name: null, avatar: null, results: null, runsToday: [] };
-  const [results, runsToday, avatar] = await Promise.all([
+  if (!data.session) return { signedIn: false, name: null, avatar: null, results: null, runsToday: [], day: null };
+  const today = startOfToday(new Date());
+  const [results, runsToday, day, avatar] = await Promise.all([
     getTestResults(sb),
-    getRunDrillsSince(sb, startOfToday(new Date())),
+    getRunDrillsSince(sb, today),
+    getDay(sb, today),
     // The picture is a nice-to-have: if it fails to load, the page still works without it.
     getAvatar(sb).catch(() => null),
   ]);
-  return { signedIn: true, name: displayName(data.session.user), avatar, results, runsToday };
+  return { signedIn: true, name: displayName(data.session.user), avatar, results, runsToday, day };
 }
 
 /** The menu's links: what a signed-out visitor can do, or the signed-in pages (with what is waiting). */
