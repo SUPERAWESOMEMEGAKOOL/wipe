@@ -1,6 +1,6 @@
 export type Skill = "memory" | "thinking" | "language" | "reaction" | "arithmetic" | "typing";
 export type DrillId = "chain" | "pattern" | "word-burst" | "snap" | "sprint" | "typing";
-export type DrillKind = "staircase" | "timed";
+/** "training" is only found on runs saved before training levels were removed (2026-12-14). */
 export type DrillMode = "practice" | "baseline" | "training" | "standard";
 
 export interface LevelTable<P = Record<string, unknown>> {
@@ -16,7 +16,6 @@ export interface DrillDef<P = Record<string, unknown>> {
   id: DrillId;
   skill: Skill;
   name: string;
-  kind: DrillKind;
   higherIsBetter: boolean;
   estimatedSeconds: number;
   table: LevelTable<P>;

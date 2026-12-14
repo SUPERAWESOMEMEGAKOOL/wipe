@@ -1,11 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getTestResults } from "@/lib/db/queries";
-import { ensureSkillStates } from "@/lib/db/setup";
-import { batteryStatus, dayOneScores } from "@/lib/engine/battery";
+import { batteryStatus } from "@/lib/engine/battery";
 import { useLoad } from "@/lib/use-load";
 import { BatteryRunner } from "@/components/BatteryRunner";
 import { ErrorText, LinkButton, Loading, Page } from "@/components/ui";
@@ -13,7 +11,6 @@ import { ErrorText, LinkButton, Loading, Page } from "@/components/ui";
 export default function BaselinePage() {
   const router = useRouter();
   const { data: results, error } = useLoad(() => getTestResults(createClient()));
-  const [finishError, setFinishError] = useState("");
 
   if (error) return <Page title="Baseline test"><ErrorText>{error}</ErrorText></Page>;
   if (!results) return <Page title="Baseline test"><Loading /></Page>;
@@ -40,17 +37,8 @@ export default function BaselinePage() {
         kind="baseline"
         checkpointNumber={null}
         done={status.baselineDone}
-        onComplete={async () => {
-          try {
-            const sb = createClient();
-            await ensureSkillStates(sb, dayOneScores(await getTestResults(sb)));
-            router.push("/stats");
-          } catch (e) {
-            setFinishError((e as Error).message);
-          }
-        }}
+        onComplete={() => router.push("/stats")}
       />
-      <ErrorText>{finishError}</ErrorText>
     </Page>
   );
 }

@@ -9,7 +9,6 @@ import { DRILL_ORDER, DRILLS, SKILL_LABEL, SKILL_ORDER } from "@/lib/drills/regi
 import { batteryStatus } from "@/lib/engine/battery";
 import { prefetchLoad, useLoad } from "@/lib/use-load";
 import { useToday } from "@/lib/use-today";
-import { loadToday } from "@/app/today/load-today";
 import { WeeklyRecap } from "@/components/WeeklyRecap";
 import { BrainStage, type SkillBox } from "@/components/home/BrainStage";
 import { Stars } from "@/components/home/Stars";
@@ -43,7 +42,6 @@ export default function HomePage() {
   // Load the main pages' data in the background, so they open straight away.
   useEffect(() => {
     if (!baselineComplete) return;
-    prefetchLoad("today", loadToday);
     prefetchLoad("stats", () => loadStats(createClient()));
     prefetchLoad("profile", () => getProfile(createClient()));
   }, [baselineComplete]);

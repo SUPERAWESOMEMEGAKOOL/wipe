@@ -13,7 +13,7 @@ const MODE_LABEL: Record<DrillMode, string> = {
 };
 
 /** One screen, one task: title and instructions, then the task after "Start". */
-export function DrillFrame({ drillId, mode, level, instructions, children }: {
+export function DrillFrame({ drillId, mode, instructions, children }: {
   drillId: DrillId;
   mode: DrillMode;
   level?: number;
@@ -25,7 +25,7 @@ export function DrillFrame({ drillId, mode, level, instructions, children }: {
   return (
     <div className="flex flex-col gap-4 rounded-md border border-gray-200 bg-white p-5 shadow-sm">
       <div className="flex flex-col gap-1">
-        <Label>{MODE_LABEL[mode]}{mode === "training" && level ? ` · level ${level}` : ""}</Label>
+        <Label>{MODE_LABEL[mode]}</Label>
         <h2 className="text-2xl font-semibold tracking-tight">{DRILLS[drillId].name}</h2>
       </div>
       <p className="leading-relaxed text-gray-700">{instructions}</p>

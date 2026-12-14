@@ -18,27 +18,27 @@ export const SKILL_LABEL: Record<Skill, string> = {
 
 export const DRILLS: Record<DrillId, DrillDef> = {
   chain: {
-    id: "chain", skill: "memory", name: "Chain", kind: "staircase",
+    id: "chain", skill: "memory", name: "Chain",
     higherIsBetter: true, estimatedSeconds: 120, table: chainLevels as LevelTable,
   },
   pattern: {
-    id: "pattern", skill: "thinking", name: "Pattern", kind: "staircase",
+    id: "pattern", skill: "thinking", name: "Pattern",
     higherIsBetter: true, estimatedSeconds: 150, table: patternLevels as LevelTable,
   },
   "word-burst": {
-    id: "word-burst", skill: "language", name: "Word Burst", kind: "timed",
+    id: "word-burst", skill: "language", name: "Word Burst",
     higherIsBetter: true, estimatedSeconds: 75, table: wordBurstLevels as LevelTable,
   },
   snap: {
-    id: "snap", skill: "reaction", name: "Snap", kind: "timed",
+    id: "snap", skill: "reaction", name: "Snap",
     higherIsBetter: false, estimatedSeconds: 60, table: snapLevels as LevelTable,
   },
   sprint: {
-    id: "sprint", skill: "arithmetic", name: "Sprint", kind: "timed",
+    id: "sprint", skill: "arithmetic", name: "Sprint",
     higherIsBetter: true, estimatedSeconds: 130, table: sprintLevels as LevelTable,
   },
   typing: {
-    id: "typing", skill: "typing", name: "Keys", kind: "timed",
+    id: "typing", skill: "typing", name: "Keys",
     higherIsBetter: true, estimatedSeconds: 80, table: typingLevels as LevelTable,
   },
 };

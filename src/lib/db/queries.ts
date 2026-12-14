@@ -1,11 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DRILL_ORDER } from "@/lib/drills/registry";
-import type { DrillId, DrillMode, DrillResult } from "@/lib/drills/types";
+import type { DrillId, DrillResult } from "@/lib/drills/types";
 import type { SkillState } from "@/lib/engine/skill-state";
-import type { PlannedDrill } from "@/lib/engine/planner";
-import type { LevelHistory } from "@/lib/engine/level-history";
-import { drillResultToRow, isUniqueViolation, rowToDrillResult, rowToSkillState, rowToTestResult, skillStateToRow } from "./mappers";
-import type { DrillRunRow, Profile, SaveOutcome, Settings, SkillStateRow, TestResult, TestResultRow } from "./types";
+import { drillResultToRow, isUniqueViolation, rowToDrillResult, rowToTestResult, skillStateToRow } from "./mappers";
+import type { DrillRunRow, Profile, SaveOutcome, Settings, TestResult, TestResultRow } from "./types";
 
 const isDrillId = (v: unknown): v is DrillId => typeof v === "string" && (DRILL_ORDER as string[]).includes(v);
 
@@ -107,42 +105,6 @@ export async function saveTestResult(
   return "saved";
 }
 
-export async function createSession(sb: SupabaseClient, planned: PlannedDrill[]): Promise<string> {
-  const { data, error } = await sb.from("sessions").insert({ planned_drills: planned }).select("id").single();
-  if (error) fail("start the session", error);
-  return data.id;
-}
-
-/** The latest session started at or after `since` that was not finished, or null. */
-export async function getOpenSession(sb: SupabaseClient, since: Date): Promise<{ id: string; plannedDrills: unknown; startedAt: string } | null> {
-  const { data, error } = await sb
-    .from("sessions")
-    .select("id, planned_drills, started_at")
-    .is("completed_at", null)
-    .gte("started_at", since.toISOString())
-    .order("started_at", { ascending: false })
-    .limit(1);
-  if (error) fail("load today's session", error);
-  const row = data?.[0] as { id: string; planned_drills: unknown; started_at: string } | undefined;
-  return row ? { id: row.id, plannedDrills: row.planned_drills, startedAt: row.started_at } : null;
-}
-
-/** Runs saved in one session, oldest first. */
-export async function getSessionRuns(sb: SupabaseClient, sessionId: string): Promise<DrillResult[]> {
-  const { data, error } = await sb
-    .from("drill_runs")
-    .select("session_id, drill_id, mode, level_start, level_end, score, accuracy, median_rt_ms, at_standard_settings, ended_early, trials, started_at, duration_ms")
-    .eq("session_id", sessionId)
-    .order("started_at", { ascending: true });
-  if (error) fail("load today's session", error);
-  return (data as DrillRunRow[]).map(rowToDrillResult);
-}
-
-export async function completeSession(sb: SupabaseClient, id: string): Promise<void> {
-  const { error } = await sb.from("sessions").update({ completed_at: new Date().toISOString() }).eq("id", id);
-  if (error) fail("finish the session", error);
-}
-
 /**
  * Saves a run and the drill's new level together, in one database transaction (the record_drill_run
  * function, migration 0002): both are saved, or neither is. The run is saved under the id the app gave
@@ -217,49 +179,3 @@ export async function getDrillRuns(sb: SupabaseClient, drillId: DrillId, limit =
   return (data as Omit<DrillRunRow, "trials">[]).map((row) => rowToDrillResult({ ...row, trials: [] })).reverse();
 }
 
-/**
- * Earlier runs of a drill in one mode (and, for training, at one level), counted in the database so
- * PBs and level-up offers see the whole history. excludeRunId leaves out the run being saved, so a
- * retry after a partial save does not compare the run with itself.
- */
-export async function getLevelHistory(
-  sb: SupabaseClient,
-  q: { drillId: DrillId; mode: DrillMode; level: number | null; higherIsBetter: boolean; excludeRunId: string },
-): Promise<LevelHistory> {
-  const runs = () => {
-    let query = sb.from("drill_runs").select("score, started_at", { count: "exact" })
-      .eq("drill_id", q.drillId).eq("mode", q.mode).neq("id", q.excludeRunId);
-    if (q.level !== null) query = query.eq("level_start", q.level);
-    return query;
-  };
-  const latest = await runs().order("started_at", { ascending: false }).limit(1);
-  if (latest.error) fail("load your history", latest.error);
-  const count = latest.count ?? 0;
-  const lastRow = latest.data?.[0] as { score: number | string; started_at: string } | undefined;
-  if (count === 0 || !lastRow) return { count: 0, last: null, bestBeforeLast: null };
-
-  let bestBeforeLast: number | null = null;
-  if (count > 1) {
-    const best = await runs().lt("started_at", lastRow.started_at)
-      .order("score", { ascending: !q.higherIsBetter }).limit(1);
-    if (best.error) fail("load your history", best.error);
-    const row = best.data?.[0] as { score: number | string } | undefined;
-    bestBeforeLast = row ? Number(row.score) : null;
-  }
-  return { count, last: Number(lastRow.score), bestBeforeLast };
-}
-
-export async function getSkillStates(sb: SupabaseClient): Promise<Record<DrillId, SkillState | null>> {
-  const { data, error } = await sb.from("skill_states").select("drill_id, current_level, personal_best, last_played_at");
-  if (error) fail("load your levels", error);
-  const out = Object.fromEntries(DRILL_ORDER.map((d) => [d, null])) as Record<DrillId, SkillState | null>;
-  for (const row of data as SkillStateRow[]) out[row.drill_id] = rowToSkillState(row);
-  return out;
-}
-
-export async function upsertSkillState(sb: SupabaseClient, s: SkillState): Promise<void> {
-  const userId = await getUserId(sb);
-  if (!userId) throw new Error("You are signed out. Log in again.");
-  const { error } = await sb.from("skill_states").upsert({ user_id: userId, ...skillStateToRow(s) }, { onConflict: "user_id,drill_id" });
-  if (error) fail("save your level", error);
-}

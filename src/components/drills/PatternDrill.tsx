@@ -2,14 +2,11 @@
 
 import Image from "next/image";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { maxLevel } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
 import {
-  CORRECT_OPTION, PRACTICE_ITEM, dailySet, SECONDS_PER_ITEM, baselineSet, imageUrl, itemImageUrls, levelOf, nextCandidates,
-  nextTrainingItem, optionOrder, type OptionId, type Shown,
+  CORRECT_OPTION, PRACTICE_ITEM, dailySet, SECONDS_PER_ITEM, baselineSet, imageUrl, itemImageUrls, levelOf, optionOrder,
+  type OptionId, type Shown,
 } from "@/lib/drills/pattern/pattern";
-import { createStaircase, type StaircaseState } from "@/lib/engine/staircase";
-import { shouldEndEarly } from "@/lib/engine/fatigue";
 import { createRng } from "@/lib/random";
 import { dayKey } from "@/lib/engine/today-fill";
 import { areLoaded, preloadImages } from "@/lib/preload";
@@ -19,10 +16,8 @@ import { finishOnce } from "@/lib/drills/finish-once";
 import { DrillFrame } from "@/components/drill/DrillFrame";
 import { Button } from "@/components/ui";
 
-const TRAINING_TRIALS = 12;
-
 export function PatternDrill(props: DrillProps) {
-  const timed = props.mode === "baseline" || props.mode === "standard";
+  const timed = props.mode !== "practice";
   return (
     <DrillFrame drillId="pattern" mode={props.mode} level={props.level}
       instructions={`Each puzzle is a 3×3 grid with one empty square. Find the rule and pick the piece that completes the grid.${timed ? ` You have up to ${SECONDS_PER_ITEM} seconds for each puzzle. If time runs out, the test goes to the next puzzle.` : ""} Puzzles from the MaRs-IB (Chierchia et al., 2019).`}>
@@ -32,22 +27,15 @@ export function PatternDrill(props: DrillProps) {
 }
 
 function PatternRun({ mode, level, onFinish }: DrillProps) {
-  const fixedSet = mode === "baseline" || mode === "standard";
-  const training = mode === "training";
-  const startLevel = Math.min(levelForMode("pattern", mode, level), maxLevel("pattern"));
-  const total = fixedSet ? 12 : mode === "practice" ? 1 : TRAINING_TRIALS;
+  const fixedSet = mode !== "practice";
+  const startLevel = levelForMode("pattern", mode, level);
+  const total = fixedSet ? 12 : 1;
 
   const [startedAtMs] = useState(() => Date.now());
   const [rng] = useState(() => createRng(Date.now()));
   // The baseline and checkpoints use the fixed test set; the daily test gets fresh items each day.
   const [fixed] = useState<Shown[]>(() => (mode === "baseline" ? baselineSet() : mode === "standard" ? dailySet(dayKey(new Date())) : []));
-  const [stair, setStair] = useState<StaircaseState>(() => createStaircase(startLevel, 1, maxLevel("pattern")));
-  const [shown, setShown] = useState<Shown>(() =>
-    fixedSet ? fixed[0]
-      : mode === "practice" ? { item: PRACTICE_ITEM, order: optionOrder(rng) }
-        : nextTrainingItem(rng, startLevel, []));
-  /** Training: the next item after a right and after a wrong answer, picked ahead so both can be preloaded. */
-  const [next, setNext] = useState(() => (training ? nextCandidates(rng, stair, [shown.item]) : null));
+  const [shown, setShown] = useState<Shown>(() => (fixedSet ? fixed[0] : { item: PRACTICE_ITEM, order: optionOrder(rng) }));
   const [trials, setTrials] = useState<TrialRecord[]>([]);
   // A puzzle whose images have already loaded is shown at once, with no "Loading puzzle…" step in between.
   const [shownAt, setShownAt] = useState(() => (areLoaded(itemImageUrls(shown.item)) ? Date.now() : 0));
@@ -78,20 +66,18 @@ function PatternRun({ mode, level, onFinish }: DrillProps) {
     return () => { live = false; };
   }, [shown, index, loadAttempt]);
 
-  // While the user works on this puzzle, load the next one (training: both possible next ones).
+  // While the user works on this puzzle, load the next one.
   useEffect(() => {
     if (!ready) return;
-    const upcoming = fixedSet ? fixed.slice(index + 1, index + 2) : next ? [next.correct.shown, next.wrong.shown] : [];
     // A failure here is fine: the puzzle is loaded again (with a retry) when it is shown.
-    for (const s of upcoming) preloadImages(itemImageUrls(s.item)).catch(() => {});
-  }, [ready, fixedSet, fixed, index, next]);
+    for (const s of fixed.slice(index + 1, index + 2)) preloadImages(itemImageUrls(s.item)).catch(() => {});
+  }, [ready, fixed, index]);
 
-  function finish(all: TrialRecord[], endedEarly: boolean, endLevel: number) {
+  function finish(all: TrialRecord[]) {
     const correct = all.filter((t) => t.correct);
-    const score = fixedSet ? correct.length : correct.length ? Math.max(...correct.map((t) => t.level)) : 0;
     guard(buildResult({
-      drillId: "pattern", mode, levelStart: startLevel, levelEnd: endLevel, score,
-      accuracy: all.length ? correct.length / all.length : null, medianRtMs: null, endedEarly,
+      drillId: "pattern", mode, levelStart: startLevel, levelEnd: startLevel, score: correct.length,
+      accuracy: all.length ? correct.length / all.length : null, medianRtMs: null, endedEarly: false,
       trials: all, startedAtMs, endedAtMs: nowMs(),
     }), onFinish);
   }
@@ -102,20 +88,15 @@ function PatternRun({ mode, level, onFinish }: DrillProps) {
     const now = nowMs();
     const correct = chosen === CORRECT_OPTION;
     const all = [...trials, {
-      index, level: fixedSet ? levelOf(shown.item) : stair.level, correct, rtMs: now - shownAt,
+      index, level: levelOf(shown.item), correct, rtMs: now - shownAt,
       data: { item: shown.item, order: shown.order, chosen, timedOut: chosen === null }, at: now - startedAtMs,
     }];
     setTrials(all);
 
-    const upcoming = training && next ? next[correct ? "correct" : "wrong"] : null;
-    const nextStair = upcoming ? upcoming.stair : stair;
-    const endedEarly = training && shouldEndEarly(all, startLevel);
-    if (endedEarly || all.length >= total) return finish(all, endedEarly, nextStair.level);
+    if (all.length >= total) return finish(all);
 
-    setStair(nextStair);
-    const nextShown = upcoming ? upcoming.shown : fixed[all.length];
+    const nextShown = fixed[all.length];
     setShown(nextShown);
-    if (upcoming) setNext(nextCandidates(rng, nextStair, [...all.map((t) => t.data.item as number), upcoming.shown.item]));
     // Usually the next puzzle was loaded in the background: show it, and start its clock, right away.
     if (areLoaded(itemImageUrls(nextShown.item))) markReady(all.length, nowMs());
   }
