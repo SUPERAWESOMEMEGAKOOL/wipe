@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { autoSubmitDecision, IDLE_DELAY, loadWordData, normaliseWord, type WordData } from "@/lib/drills/word-burst/word-burst";
+import { IDLE_DELAY, MIN_WORD_LENGTH, loadWordData, normaliseWord, whileTyping, type WordData } from "@/lib/drills/word-burst/word-burst";
 import {
   addRoot, CLUSTER_GOAL, clusterKey, couldReach, nextSwitch, ROOT_GOAL, ROOTS_EMPTY, SHORT_GOAL, SHORT_MAX, STUCK_MS,
   TREE_PREFIXES, type Roots,
@@ -18,18 +18,23 @@ const Status = ({ children }: { children: React.ReactNode }) => <p className="mb
 type WordReply = "shake" | void;
 
 /**
- * A word box that sends words by itself, as in Word Burst: a word nothing longer could still mean goes at once;
- * one that might grow goes after a short pause. Orange when no word starts like this, or it breaks the tip's rule.
+ * A word box that works like Word Burst: a real word that fits the tip is sent by itself (at once, or after a
+ * short pause if it might grow). Nothing turns red while typing; anything else is marked wrong only when the
+ * user sends it with Space or Enter, with a short reason under the box.
  */
-function WordEntry({ data, fits = () => true, onWord, placeholder, disabled = false }: {
+function WordEntry({ data, fits = () => true, rule, onWord, placeholder, disabled = false }: {
   data: WordData;
+  /** The tip's own rule (e.g. starts with "sh"); words that break it aren't sent by themselves. */
   fits?: (w: string) => boolean;
+  /** The rule in words, shown when a sent word breaks it (e.g. "Start it with sh"). */
+  rule?: string;
   onWord: (word: string, base: string) => WordReply;
   placeholder: string;
   disabled?: boolean;
 }) {
   const [value, setValue] = useState("");
   const [shake, setShake] = useState(false);
+  const [why, setWhy] = useState("");
   const idle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ref = useRef<HTMLInputElement>(null);
   const onWordRef = useRef(onWord);
@@ -37,34 +42,61 @@ function WordEntry({ data, fits = () => true, onWord, placeholder, disabled = fa
   useEffect(() => { if (!disabled) ref.current?.focus(); }, [disabled]);
   useEffect(() => () => { if (idle.current) clearTimeout(idle.current); }, []);
 
+  const letter = data.sorted[0]?.[0] ?? "";
   const baseOf = (w: string) => data.forms.get(w) ?? w;
+  const wrong = (reason: string) => { setWhy(reason); setShake(true); };
   const send = (w: string) => {
-    if (onWordRef.current(w, baseOf(w)) === "shake") setShake(true);
+    if (idle.current) clearTimeout(idle.current);
     setValue("");
+    setWhy("");
+    if (onWordRef.current(w, baseOf(w)) === "shake") setShake(true);
   };
-  const decision = autoSubmitDecision(value, data.sorted, baseOf);
-  const bad = value !== "" && (decision === "dead-end" || !fits(value));
+  /** Space or Enter: send what is typed, and say why if it doesn't count. */
+  const sendTyped = (w: string) => {
+    if (!w) return;
+    if (idle.current) clearTimeout(idle.current);
+    setValue("");
+    if (!w.startsWith(letter)) return wrong(`${w} — doesn't start with ${letter.toUpperCase()}`);
+    if (w.length < MIN_WORD_LENGTH) return wrong(`${w} — too short`);
+    if (!data.set.has(w)) return wrong(`${w} — not a word we know`);
+    if (!fits(w)) return wrong(`${w} — ${rule ?? "doesn't fit this tip"}`);
+    send(w);
+  };
 
   return (
-    <input
-      ref={ref}
-      onAnimationEnd={() => setShake(false)}
-      value={value}
-      disabled={disabled}
-      aria-label="Type a word"
-      autoComplete="off" autoCapitalize="off" spellCheck={false}
-      placeholder={placeholder}
-      onChange={(e) => {
-        if (idle.current) clearTimeout(idle.current);
-        const w = normaliseWord(e.target.value).replace(/[^a-z]/g, "");
-        setValue(w);
-        const d = autoSubmitDecision(w, data.sorted, baseOf);
-        if (!fits(w) || d === "no" || d === "dead-end") return;
-        if (d === "now") send(w);
-        else idle.current = setTimeout(() => send(w), IDLE_DELAY.start);
-      }}
-      className={`w-[min(320px,80vw)] rounded-t-md border-b-[3px] bg-gray-50 px-3 py-2 text-center text-2xl font-semibold outline-none transition-colors disabled:opacity-60 ${bad ? "border-[#D55E00] text-[#D55E00]" : "border-gray-900"} ${shake ? "motion-safe:animate-[shake_.25s]" : ""}`}
-    />
+    <div className="flex flex-col items-center">
+      <input
+        ref={ref}
+        onAnimationEnd={() => setShake(false)}
+        value={value}
+        disabled={disabled}
+        aria-label="Type a word"
+        aria-describedby="word-why"
+        autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+        enterKeyHint="send"
+        placeholder={placeholder}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          sendTyped(value);
+        }}
+        onChange={(e) => {
+          if (idle.current) clearTimeout(idle.current);
+          const raw = normaliseWord(e.target.value);
+          const w = raw.replace(/[^a-z]/g, "");
+          // A space typed (phones often don't report Space as a key) sends the word, like Space or Enter.
+          if (/\s/.test(e.target.value)) return sendTyped(w);
+          setValue(w);
+          setWhy("");
+          if (!fits(w)) return;
+          const action = whileTyping(w, data.sorted, baseOf);
+          if (action === "send") send(w);
+          else if (action === "wait") idle.current = setTimeout(() => send(w), IDLE_DELAY.start);
+        }}
+        className={`w-[min(320px,80vw)] rounded-t-md border-b-[3px] border-gray-900 bg-gray-50 px-3 py-2 text-center text-2xl font-semibold outline-none disabled:opacity-60 ${shake ? "motion-safe:animate-[shake_.25s]" : ""}`}
+      />
+      <p id="word-why" aria-live="polite" className="mt-1 min-h-5 text-sm font-semibold text-[#D55E00]">{why}</p>
+    </div>
   );
 }
 
@@ -121,6 +153,7 @@ function Tree({ data, onDone }: { data: WordData; onDone: () => void }) {
         disabled={done}
         placeholder={`${prefix}…`}
         fits={(w) => couldReach(w, prefix)}
+        rule={`start it with ${prefix}`}
         onWord={(w) => {
           if (!w.startsWith(prefix) || done) return "shake";
           const next = [...found, w];
@@ -318,6 +351,7 @@ function Shorts({ data, onDone }: { data: WordData; onDone: () => void }) {
         disabled={!yourTurn || done}
         placeholder="m…"
         fits={(w) => w.length <= SHORT_MAX && startsM(w)}
+        rule={`${SHORT_MAX} letters or fewer`}
         onWord={(w, base) => {
           if (bases.includes(base)) return "shake";
           setBases([...bases, base]);
