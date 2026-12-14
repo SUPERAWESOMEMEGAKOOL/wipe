@@ -2,44 +2,48 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { getDrillRuns, getSkillStates, getTestResults, upsertSkillState } from "@/lib/db/queries";
-import { ensureSkillStates } from "@/lib/db/setup";
-import { newRunId, recordRun, type RecordedRun } from "@/lib/db/record-run";
-import { DRILLS, SKILL_LABEL } from "@/lib/drills/registry";
+import { getDrillRuns, getTestResults } from "@/lib/db/queries";
+import { ensureDaySession, getDay, lockDay } from "@/lib/db/day";
+import { newRunId, recordRun } from "@/lib/db/record-run";
+import { DRILL_ORDER, DRILLS, SKILL_LABEL } from "@/lib/drills/registry";
 import { formatScore } from "@/components/drill/format";
-import type { DrillId, DrillMode, DrillResult } from "@/lib/drills/types";
-import { batteryStatus, dayOneScores } from "@/lib/engine/battery";
-import { useLoad } from "@/lib/use-load";
+import type { DrillId, DrillResult } from "@/lib/drills/types";
+import { batteryStatus } from "@/lib/engine/battery";
+import { DAY_COUNT, dayScore, pointsFor } from "@/lib/engine/daily-score";
+import { countsToday, type DayState } from "@/lib/engine/day";
+import { startOfToday } from "@/lib/engine/today-fill";
+import { forgetLoad, useLoad } from "@/lib/use-load";
 import { DRILL_COMPONENTS } from "@/components/drills";
+import { DayReveal } from "@/components/DayReveal";
 import { ResultsScreen } from "@/components/drill/ResultsScreen";
 import { Sparkline } from "@/components/drill/Sparkline";
 import { Button, Card, ErrorText, Label, LinkButton, Loading, Muted, Page } from "@/components/ui";
 
+type Reveal = { score: ReturnType<typeof dayScore>; previousTotal: number | null; final: boolean; sessionId: string };
+
+/**
+ * A skill's page: today's test (the standard test). The first test of each skill each day counts toward
+ * today's score; from the third skill on, the score is shown over the whole screen.
+ */
 export function FreePlay({ drillId }: { drillId: DrillId }) {
   const def = DRILLS[drillId];
   const { data, error, reload, fresh } = useLoad(async () => {
     const sb = createClient();
-    const [runs, results, loadedStates] = await Promise.all([
-      getDrillRuns(sb, drillId), getTestResults(sb), getSkillStates(sb),
-    ]);
-    const baselineComplete = batteryStatus(results, new Date()).baselineComplete;
-    const dayOne = dayOneScores(results);
-    const states = baselineComplete ? await ensureSkillStates(sb, dayOne, loadedStates) : null;
-    return {
-      runs, baselineComplete, state: states?.[drillId] ?? null, dayOne: dayOne[drillId],
-    };
+    const [runs, results, day] = await Promise.all([getDrillRuns(sb, drillId), getTestResults(sb), getDay(sb, startOfToday(new Date()))]);
+    return { runs, baselineComplete: batteryStatus(results, new Date()).baselineComplete, day };
   }, `drill:${drillId}`);
-  const [playing, setPlaying] = useState<{ mode: DrillMode; key: number } | null>(null);
+  const [playing, setPlaying] = useState<number | null>(null);
   /**
-   * The data from before the last run, once it is out of date (a run or a level up changed the level).
-   * Until the reload brings newer data, the page waits: a drill started on the old data would play the
-   * old level and, when saved, write the old level back (undoing a level up).
+   * The data from before the last test. Until the reload brings newer data, another test can't start:
+   * it would be judged against an out-of-date day (and could count twice).
    */
   const [staleData, setStaleData] = useState<unknown>(null);
-  const [last, setLast] = useState<{ result: DrillResult; recorded: RecordedRun } | null>(null);
+  const [last, setLast] = useState<{ result: DrillResult; history: number[]; counted: boolean } | null>(null);
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const [lock, setLock] = useState({ busy: false, error: "" });
   const [saveError, setSaveError] = useState("");
-  /** A finished run that could not be saved yet, kept so the user can retry. */
-  const [unsaved, setUnsaved] = useState<{ result: DrillResult; runId: string } | null>(null);
+  /** A finished test that could not be saved yet, kept (with the day it was for) so the user can retry. */
+  const [unsaved, setUnsaved] = useState<{ result: DrillResult; runId: string; day: DayState; sessionId: string | null } | null>(null);
   const [saving, setSaving] = useState(false);
 
   if (error) return <Page title={def.name}><ErrorText>{error}</ErrorText></Page>;
@@ -47,26 +51,36 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   if (!data.baselineComplete) {
     return <Page title={def.name}><p>Finish your baseline test first. It becomes your Day One.</p><LinkButton href="/baseline">Go to baseline</LinkButton></Page>;
   }
-  if (data === staleData) return <Page title={def.name}><Loading /></Page>;
-  const level = data.state?.currentLevel ?? 1;
 
-  /** Leaves the results screen and reloads; the page waits for the new data (see staleData). */
-  function refresh() {
-    setLast(null);
-    setStaleData(data);
-    reload();
-  }
-
-  async function save(result: DrillResult, runId: string) {
+  async function save(result: DrillResult, runId: string, day: DayState, knownSession: string | null) {
     if (!data) return;
     setSaving(true);
     setSaveError("");
+    const counts = countsToday(day, drillId);
+    let sessionId = knownSession;
     try {
-      const recorded = await recordRun(createClient(), result, null, data.state, data.runs, data.dayOne, runId);
+      const sb = createClient();
+      if (counts && !sessionId) sessionId = await ensureDaySession(sb, day);
+      const recorded = await recordRun(sb, result, counts ? sessionId : null, data.runs, runId);
       setUnsaved(null);
-      setLast({ result, recorded });
+      setLast({ result, history: recorded.history, counted: counts });
+      if (counts && sessionId) {
+        const runs = [...day.runs, { drillId, score: result.score }];
+        if (runs.length >= DAY_COUNT) {
+          setReveal({
+            score: dayScore(runs),
+            previousTotal: day.runs.length >= DAY_COUNT ? dayScore(day.runs).total : null,
+            final: runs.length === DRILL_ORDER.length,
+            sessionId,
+          });
+        }
+      }
+      // Today's score changed: the front page and this page load it again.
+      forgetLoad("home");
+      setStaleData(data);
+      reload();
     } catch (e) {
-      setUnsaved({ result, runId });
+      setUnsaved({ result, runId, day, sessionId });
       setSaveError((e as Error).message);
     }
     setSaving(false);
@@ -75,13 +89,22 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   function onFinish(result: DrillResult) {
     // Unmount the drill before saving, so it cannot finish a second time.
     setPlaying(null);
-    return save(result, newRunId());
+    return save(result, newRunId(), data!.day, null);
   }
 
-  /** Saves the higher level; throws if it fails (the results screen shows the error and a retry). */
-  async function levelUp() {
-    if (!last) return;
-    await upsertSkillState(createClient(), { ...last.recorded.state, currentLevel: last.recorded.state.currentLevel + 1 });
+  async function useScore() {
+    if (!reveal) return;
+    setLock({ busy: true, error: "" });
+    try {
+      await lockDay(createClient(), reveal.sessionId);
+      setReveal(null);
+      setLock({ busy: false, error: "" });
+      forgetLoad("home");
+      setStaleData(data);
+      reload();
+    } catch (e) {
+      setLock({ busy: false, error: (e as Error).message });
+    }
   }
 
   if (saving) return <Page><p>Saving…</p></Page>;
@@ -92,52 +115,68 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
         <ErrorText>{saveError}</ErrorText>
         <p>Your result ({formatScore(drillId, unsaved.result.score)}) is kept here until it is saved.</p>
         <div className="flex gap-3">
-          <Button onClick={() => save(unsaved.result, unsaved.runId)}>Try saving again</Button>
-          <Button variant="secondary" onClick={() => { setUnsaved(null); setSaveError(""); }}>Discard this run</Button>
+          <Button onClick={() => save(unsaved.result, unsaved.runId, unsaved.day, unsaved.sessionId)}>Try saving again</Button>
+          <Button variant="secondary" onClick={() => { setUnsaved(null); setSaveError(""); }}>Discard this result</Button>
         </div>
       </Page>
     );
   }
 
-  if (playing) {
+  if (playing !== null) {
     const Drill = DRILL_COMPONENTS[drillId];
-    return <Page><Drill key={playing.key} mode={playing.mode} level={level} onFinish={onFinish} /></Page>;
+    return <Page><Drill key={playing} mode="standard" level={def.table.standardLevel} onFinish={onFinish} /></Page>;
   }
 
+  const stale = data === staleData || !fresh;
   if (last) {
+    const points = pointsFor(drillId, last.result.score);
     return (
       <Page>
         <ResultsScreen
-          result={last.result} summary={last.recorded.summary} history={last.recorded.history}
-          offerLevelUp={last.recorded.offerLevelUp} onLevelUp={levelUp}
-          onAgain={() => { refresh(); setPlaying({ mode: last.result.mode, key: Date.now() }); }}
-          onNext={refresh} nextLabel="Back"
+          result={last.result} history={last.history}
+          label={last.counted ? "today's test" : "practice"}
+          note={last.counted
+            ? <p className="text-lg font-semibold tabular-nums">{points.toLocaleString("en-US")} <span className="font-normal text-gray-500">/ 1,000 points</span></p>
+            : <Muted>Practice: it doesn&apos;t change today&apos;s score.</Muted>}
+          busy={stale}
+          onAgain={() => { setLast(null); setPlaying(Date.now()); }}
+          onNext={() => setLast(null)} nextLabel="Back"
         />
+        {reveal && (
+          <DayReveal
+            score={reveal.score} previousTotal={reveal.previousTotal} final={reveal.final}
+            busy={lock.busy} error={lock.error} onUse={useScore} onMore={() => setReveal(null)}
+          />
+        )}
       </Page>
     );
   }
 
-  const training = data.runs.filter((r) => r.mode === "training").map((r) => r.score);
+  if (stale && data === staleData) return <Page title={def.name}><Loading /></Page>;
+  const counts = countsToday(data.day, drillId);
+  const todays = data.day.runs.find((r) => r.drillId === drillId);
   const standard = data.runs.filter((r) => r.mode === "standard").map((r) => r.score);
   return (
     <Page title={def.name} label={SKILL_LABEL[def.skill]}>
       <ErrorText>{saveError}</ErrorText>
-      <Card>
-        <Label>Training level</Label>
-        <p className="text-3xl font-semibold tabular-nums tracking-tight">{level}</p>
-      </Card>
-      <div className="flex flex-wrap gap-3">
-        {/* Wait for fresh data: the level shown at once may be from the last visit. */}
-        {/* Train and Practice are hidden for now; only the standard test is offered. */}
-        <Button disabled={!fresh} onClick={() => setPlaying({ mode: "standard", key: Date.now() })}>Standard test</Button>
-      </div>
-      <Muted>The standard test uses the same settings as your baseline, so you can compare it with your earlier standard tests.</Muted>
-      {(standard.length > 1 || training.length > 1) && (
-        <div className="grid grid-cols-2 gap-3">
-          {standard.length > 1 && <Card><Label>Standard tests</Label><span className="text-gray-400"><Sparkline values={standard} /></span></Card>}
-          {training.length > 1 && <Card><Label>Training</Label><span className="text-gray-400"><Sparkline values={training} /></span></Card>}
-        </div>
+      {todays && (
+        <Card>
+          <Label>Today</Label>
+          <p className="text-3xl font-semibold tabular-nums tracking-tight">
+            {pointsFor(drillId, todays.score).toLocaleString("en-US")} <span className="text-base font-normal text-gray-500">/ 1,000 points</span>
+          </p>
+        </Card>
       )}
+      <div className="flex flex-wrap gap-3">
+        {/* Wait for fresh data: whether this test counts depends on today's score. */}
+        <Button disabled={!fresh} onClick={() => setPlaying(Date.now())}>Today&apos;s test</Button>
+      </div>
+      <Muted>
+        {counts ? "Counts toward today's score."
+          : data.day.locked ? "Practice: today's score is set."
+            : "Practice: today's score already has this skill."}
+      </Muted>
+      {standard.length > 1 && <Card><Label>Your tests</Label><span className="text-gray-400"><Sparkline values={standard} /></span></Card>}
       <div><LinkButton href="/" variant="secondary">Back</LinkButton></div>
     </Page>
   );
