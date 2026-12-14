@@ -29,3 +29,13 @@ No tracking of which lessons were read, no quizzes, no streaks, and no per-user 
 
 ## Left to the builder
 The exact wording of the lessons, the box styling (it should match the existing white-and-grey cards), and the mobile layout (2 columns on narrow screens, 3 on wide).
+
+## Later change: visual, guided guides (owner, 2026-12-14)
+The owner found text cards unappealing and asked for visuals and interactive lessons. Decided with mockups:
+- **One tip at a time**, on a large card with **← → arrows** (also the arrow keys, Enter once a tip is done, or a swipe on phones), dots underneath, and a fade between tips (none with reduced motion).
+- **Each tip is a short task to type.** The next key glows on a drawn keyboard in its finger's colour, and the finger's name lights up. → unlocks only when the task is done; ← is always open; finished tips stay unlocked. Nothing is scored or saved.
+- **Typing first** (built). Its tips: home position (asdf / jkl; / asdf jkl;); same finger, same key (reach and return drills, then a phrase); eyes on the screen (keyboard blurred out); accuracy first (wrong keys stay orange until Backspace); sit relaxed (good vs bent posture drawings, then type "ready").
+- Finger colours: Okabe–Ito (colour-blind-safe), always paired with the finger's name.
+- Sources sit behind a small "Sources" toggle under the guide. After the last tip: "Try it in a standard test".
+- The other five skills keep their text pages until their visuals are designed, one skill at a time, in the same style.
+- Built as React + SVG/CSS (no new dependencies). No filmed video.

@@ -11,11 +11,12 @@ const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outli
 
 /** A page: the site header, then a centred column. */
 /** narrow: a slimmer column, for short forms (log in, sign up). */
-export function Page({ title, label, narrow, children }: { title?: string; label?: string; narrow?: boolean; children: ReactNode }) {
+/** narrow: forms; wide: the training guides (a full keyboard beside the arrows). */
+export function Page({ title, label, narrow, wide, children }: { title?: string; label?: string; narrow?: boolean; wide?: boolean; children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col text-gray-900">
       <SiteHeader />
-      <main className={`mx-auto flex w-full ${narrow ? "max-w-sm" : "max-w-xl"} flex-1 flex-col gap-6 px-5 pb-16 pt-2 md:pt-6`}>
+      <main className={`mx-auto flex w-full ${narrow ? "max-w-sm" : wide ? "max-w-5xl" : "max-w-xl"} flex-1 flex-col gap-6 px-5 pb-16 pt-2 md:pt-6`}>
         {(title || label) && (
           <div className="flex flex-col gap-1">
             {label && <Label>{label}</Label>}

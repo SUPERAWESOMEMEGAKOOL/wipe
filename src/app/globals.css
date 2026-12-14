@@ -65,3 +65,17 @@ html {
 html.scrolling {
   scrollbar-color: rgb(156 163 175) transparent;
 }
+
+/* A wrong key in the training guide: the line gives a small shake. */
+@keyframes shake {
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* The training guide: a tip fades in; the → arrow nudges once a tip is done. */
+@keyframes tip-in {
+  from { opacity: 0; transform: translateX(16px); }
+}
+@keyframes nudge {
+  50% { transform: translateX(4px); }
+}
