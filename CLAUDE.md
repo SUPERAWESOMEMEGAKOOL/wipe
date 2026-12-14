@@ -125,6 +125,8 @@ Refs: [Zetamac settings and score bands](https://quantvault.org/zetamac-practice
 | **Limits of brain training** | Gains mostly stay on the trained tasks. | [Simons et al., 2016](https://www.psychologicalscience.org/publications/brain-training.html), [Melby-Lervåg et al., 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4968033) |
 
 ### 5.2 Engine rules (v1)
+
+> **Replaced (owner, 2026-12-14):** training levels and the adaptive engine below were removed. Each skill's first standard test of the day scores 0–1,000; the day's score is the best three added up (out of 3,000). See `docs/superpowers/specs/2026-12-14-daily-score-design.md`. The rules below are kept for reference.
 1. **Per-drill level.** Each drill has an integer level `L` (1…N) that maps to concrete parameters (sequence length, N-back, number ranges, time limit, etc.). Define these mappings as data, not code, so they're easy to tune.
 2. **Starting level from the baseline.** Map each baseline score to the level where the user is expected to score about **80–85%** correct. Example: Chain baseline span 7 → start Chain training at span 6.
 3. **Within a drill (trial-by-trial drills):** use a **3-up / 1-down staircase** (3 correct in a row → `L+1`, 1 wrong → `L−1`). It settles at roughly 80% accuracy.
