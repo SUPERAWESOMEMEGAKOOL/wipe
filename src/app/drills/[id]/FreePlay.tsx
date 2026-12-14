@@ -5,14 +5,15 @@ import { createClient } from "@/lib/supabase/client";
 import { getDrillRuns, getTestResults } from "@/lib/db/queries";
 import { ensureDaySession, getDay, lockDay } from "@/lib/db/day";
 import { newRunId, recordRun } from "@/lib/db/record-run";
-import { DRILL_ORDER, DRILLS, SKILL_LABEL } from "@/lib/drills/registry";
+import { DRILLS, SKILL_LABEL } from "@/lib/drills/registry";
 import { formatScore } from "@/components/drill/format";
 import type { DrillId, DrillResult } from "@/lib/drills/types";
 import { batteryStatus } from "@/lib/engine/battery";
-import { DAY_COUNT, dayScore, pointsFor } from "@/lib/engine/daily-score";
-import { countsToday, type DayState } from "@/lib/engine/day";
+import { type dayScore, pointsFor } from "@/lib/engine/daily-score";
+import { countsToday, revealAfter } from "@/lib/engine/day";
 import { startOfToday } from "@/lib/engine/today-fill";
 import { forgetLoad, useLoad } from "@/lib/use-load";
+import { useToday } from "@/lib/use-today";
 import { DRILL_COMPONENTS } from "@/components/drills";
 import { DayReveal } from "@/components/DayReveal";
 import { ResultsScreen } from "@/components/drill/ResultsScreen";
@@ -32,6 +33,8 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
     const [runs, results, day] = await Promise.all([getDrillRuns(sb, drillId), getTestResults(sb), getDay(sb, startOfToday(new Date()))]);
     return { runs, baselineComplete: batteryStatus(results, new Date()).baselineComplete, day };
   }, `drill:${drillId}`);
+  // Moves on at midnight and reloads when the tab comes back, so "Counts toward today's score" stays right.
+  useToday(reload);
   const [playing, setPlaying] = useState<number | null>(null);
   /**
    * The data from before the last test. Until the reload brings newer data, another test can't start:
@@ -42,8 +45,8 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [lock, setLock] = useState({ busy: false, error: "" });
   const [saveError, setSaveError] = useState("");
-  /** A finished test that could not be saved yet, kept (with the day it was for) so the user can retry. */
-  const [unsaved, setUnsaved] = useState<{ result: DrillResult; runId: string; day: DayState; sessionId: string | null } | null>(null);
+  /** A finished test that could not be saved yet, kept (with the day session it made, if any) so the user can retry. */
+  const [unsaved, setUnsaved] = useState<{ result: DrillResult; runId: string; sessionId: string | null } | null>(null);
   const [saving, setSaving] = useState(false);
 
   if (error) return <Page title={def.name}><ErrorText>{error}</ErrorText></Page>;
@@ -52,35 +55,34 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
     return <Page title={def.name}><p>Finish your baseline test first. It becomes your Day One.</p><LinkButton href="/baseline">Go to baseline</LinkButton></Page>;
   }
 
-  async function save(result: DrillResult, runId: string, day: DayState, knownSession: string | null) {
+  /**
+   * Saves a finished test. Whether it counts toward today, and which day it joins, is decided from the
+   * database now, not from when the page loaded: the page may have been open since yesterday, or today's
+   * score may have been locked in another tab or on another device.
+   */
+  async function save(result: DrillResult, runId: string, knownSession: string | null) {
     if (!data) return;
     setSaving(true);
     setSaveError("");
-    const counts = countsToday(day, drillId);
     let sessionId = knownSession;
     try {
       const sb = createClient();
+      const day = await getDay(sb, startOfToday(new Date()));
+      // A retry keeps the session it made, but only if that is still today's.
+      if (sessionId !== day.sessionId) sessionId = null;
+      const counts = countsToday(day, drillId);
       if (counts && !sessionId) sessionId = await ensureDaySession(sb, day);
       const recorded = await recordRun(sb, result, counts ? sessionId : null, data.runs, runId);
       setUnsaved(null);
       setLast({ result, history: recorded.history, counted: counts });
-      if (counts && sessionId) {
-        const runs = [...day.runs, { drillId, score: result.score }];
-        if (runs.length >= DAY_COUNT) {
-          setReveal({
-            score: dayScore(runs),
-            previousTotal: day.runs.length >= DAY_COUNT ? dayScore(day.runs).total : null,
-            final: runs.length === DRILL_ORDER.length,
-            sessionId,
-          });
-        }
-      }
+      const shown = counts && sessionId ? revealAfter(day, drillId, result.score) : null;
+      if (shown && sessionId) setReveal({ ...shown, sessionId });
       // Today's score changed: the front page and this page load it again.
       forgetLoad("home");
       setStaleData(data);
       reload();
     } catch (e) {
-      setUnsaved({ result, runId, day, sessionId });
+      setUnsaved({ result, runId, sessionId });
       setSaveError((e as Error).message);
     }
     setSaving(false);
@@ -89,7 +91,7 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
   function onFinish(result: DrillResult) {
     // Unmount the drill before saving, so it cannot finish a second time.
     setPlaying(null);
-    return save(result, newRunId(), data!.day, null);
+    return save(result, newRunId(), null);
   }
 
   async function useScore() {
@@ -115,7 +117,7 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
         <ErrorText>{saveError}</ErrorText>
         <p>Your result ({formatScore(drillId, unsaved.result.score)}) is kept here until it is saved.</p>
         <div className="flex gap-3">
-          <Button onClick={() => save(unsaved.result, unsaved.runId, unsaved.day, unsaved.sessionId)}>Try saving again</Button>
+          <Button onClick={() => save(unsaved.result, unsaved.runId, unsaved.sessionId)}>Try saving again</Button>
           <Button variant="secondary" onClick={() => { setUnsaved(null); setSaveError(""); }}>Discard this result</Button>
         </div>
       </Page>

@@ -27,3 +27,16 @@ export function homeDayLabel(day: DayState): string {
   const final = day.locked || n === DRILL_ORDER.length ? " · final" : "";
   return `Today · ${dayScore(day.runs).total.toLocaleString("en-US")} / 3,000${final}`;
 }
+
+/**
+ * What the score card shows after a test that counted (`before` is the day before it): nothing before the
+ * third different skill; then the new score, the score before it (null the first time) and whether it is final.
+ */
+export function revealAfter(
+  before: DayState, drillId: DrillId, score: number,
+): { score: ReturnType<typeof dayScore>; previousTotal: number | null; final: boolean } | null {
+  const prev = dayScore(before.runs);
+  const next = dayScore([...before.runs, { drillId, score }]);
+  if (next.all.length < DAY_COUNT) return null;
+  return { score: next, previousTotal: prev.all.length >= DAY_COUNT ? prev.total : null, final: next.all.length === DRILL_ORDER.length };
+}

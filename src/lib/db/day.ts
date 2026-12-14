@@ -31,6 +31,7 @@ export async function getDay(sb: SupabaseClient, since: Date): Promise<DayState>
   const { data, error } = await sb
     .from("sessions")
     .select(SELECT)
+    .eq("planned_drills->>kind", "daily")
     .gte("started_at", since.toISOString())
     .order("started_at", { ascending: false });
   if (error) throw new Error(`Could not load today's score: ${error.message}`);
@@ -54,7 +55,8 @@ export async function lockDay(sb: SupabaseClient, sessionId: string): Promise<vo
 
 /** Every day's score, oldest first (days with at least one counted test). */
 export async function getDailyHistory(sb: SupabaseClient): Promise<{ day: string; total: number; skills: number }[]> {
-  const { data, error } = await sb.from("sessions").select(SELECT).order("started_at", { ascending: true });
+  // Only day sessions (old training sessions held a plan), so the list stays one row per day played.
+  const { data, error } = await sb.from("sessions").select(SELECT).eq("planned_drills->>kind", "daily").order("started_at", { ascending: true });
   if (error) throw new Error(`Could not load your daily scores: ${error.message}`);
   return (data as SessionRow[])
     .filter((s) => isDailySession(s.planned_drills) && s.drill_runs.length > 0)
