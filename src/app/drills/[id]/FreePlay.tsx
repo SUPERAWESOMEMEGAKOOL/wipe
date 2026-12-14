@@ -14,6 +14,7 @@ import { countsToday, revealAfter } from "@/lib/engine/day";
 import { startOfToday } from "@/lib/engine/today-fill";
 import { forgetLoad, useLoad } from "@/lib/use-load";
 import { useToday } from "@/lib/use-today";
+import { friendlyError, withRetry } from "@/lib/retry";
 import { DRILL_COMPONENTS } from "@/components/drills";
 import { DayReveal } from "@/components/DayReveal";
 import { ResultsScreen } from "@/components/drill/ResultsScreen";
@@ -66,13 +67,18 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
     setSaveError("");
     let sessionId = knownSession;
     try {
-      const sb = createClient();
-      const day = await getDay(sb, startOfToday(new Date()));
-      // A retry keeps the session it made, but only if that is still today's.
-      if (sessionId !== day.sessionId) sessionId = null;
-      const counts = countsToday(day, drillId);
-      if (counts && !sessionId) sessionId = await ensureDaySession(sb, day);
-      const recorded = await recordRun(sb, result, counts ? sessionId : null, data.runs, runId);
+      // A dropped connection is retried by itself (every step is safe to repeat: the run keeps its id,
+      // and today's state is read again, so a day session made by a try whose answer was lost is found).
+      const { day, counts, recorded } = await withRetry(async () => {
+        const sb = createClient();
+        const day = await getDay(sb, startOfToday(new Date()));
+        // A retry keeps the session it made, but only if that is still today's.
+        if (sessionId !== day.sessionId) sessionId = day.sessionId;
+        const counts = countsToday(day, drillId);
+        if (counts && !sessionId) sessionId = await ensureDaySession(sb, day);
+        const recorded = await recordRun(sb, result, counts ? sessionId : null, data.runs, runId);
+        return { day, counts, recorded };
+      });
       setUnsaved(null);
       setLast({ result, history: recorded.history, counted: counts });
       const shown = counts && sessionId ? revealAfter(day, drillId, result.score) : null;
@@ -83,7 +89,7 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
       reload();
     } catch (e) {
       setUnsaved({ result, runId, sessionId });
-      setSaveError((e as Error).message);
+      setSaveError(friendlyError(e));
     }
     setSaving(false);
   }
@@ -98,14 +104,14 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
     if (!reveal) return;
     setLock({ busy: true, error: "" });
     try {
-      await lockDay(createClient(), reveal.sessionId);
+      await withRetry(() => lockDay(createClient(), reveal.sessionId));
       setReveal(null);
       setLock({ busy: false, error: "" });
       forgetLoad("home");
       setStaleData(data);
       reload();
     } catch (e) {
-      setLock({ busy: false, error: (e as Error).message });
+      setLock({ busy: false, error: friendlyError(e) });
     }
   }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { friendlyError, withRetry } from "./retry";
 
 /**
  * Data from earlier visits, by key, so a page opened again shows at once instead of "Loading…".
@@ -22,7 +23,8 @@ export function forgetLoad(key: string) {
 }
 
 function run<T>(key: string, load: () => Promise<T>): Promise<T> {
-  const p: Promise<T> = load().then(
+  // Loads only read, so a dropped connection is simply tried again.
+  const p: Promise<T> = withRetry(load).then(
     (d) => {
       // Skip if the cache was cleared meanwhile (e.g. signed out), so one user's data never shows for another.
       if (inflight.get(key) === p) { cache.set(key, d); inflight.delete(key); }
@@ -61,10 +63,10 @@ export function useLoad<T>(load: () => Promise<T>, key?: string) {
     let live = true;
     const started = inflight.get(key ?? "") as Promise<T> | undefined;
     // A prefetch that is still running is as fresh as a new load.
-    const p = key === undefined ? load() : version === 0 && started ? started : run(key, load);
+    const p = key === undefined ? withRetry(load) : version === 0 && started ? started : run(key, load);
     p.then(
       (d) => { if (live) { setData(d); setError(""); setLoadedVersion(version); } },
-      (e: Error) => live && setError(e.message),
+      (e: Error) => live && setError(friendlyError(e)),
     );
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load is called once per version; key never changes for a page

@@ -6,6 +6,7 @@ import { useLoad } from "@/lib/use-load";
 import type { DrillId, DrillResult } from "@/lib/drills/types";
 import { createClient } from "@/lib/supabase/client";
 import { getProfile, markPracticed, saveTestResult } from "@/lib/db/queries";
+import { friendlyError, withRetry } from "@/lib/retry";
 import { DRILL_COMPONENTS } from "@/components/drills";
 import { formatScore } from "@/components/drill/format";
 import { Button, Card, ErrorText, Label, LinkButton, Loading, Muted } from "@/components/ui";
@@ -39,14 +40,15 @@ export function BatteryRunner({ kind, checkpointNumber, done, onComplete }: {
     setError("");
     try {
       // "already-saved" (e.g. a double click or refresh) counts as success.
-      await saveTestResult(createClient(), {
+      // A dropped connection is retried by itself; a repeat that already arrived counts as saved.
+      await withRetry(() => saveTestResult(createClient(), {
         kind, checkpointNumber, drillId: result.drillId, rawScore: result.score, details: result,
-      });
+      }));
       setLast(result);
       setFinished((f) => [...f, result.drillId]);
       setStage("saved");
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       setLast(result);
     } finally {
       setSaving(false);
