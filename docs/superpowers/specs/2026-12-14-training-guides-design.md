@@ -39,3 +39,9 @@ The owner found text cards unappealing and asked for visuals and interactive les
 - Sources sit behind a small "Sources" toggle under the guide. After the last tip: "Try it in a standard test".
 - The other five skills keep their text pages until their visuals are designed, one skill at a time, in the same style.
 - Built as React + SVG/CSS (no new dependencies). No filmed video.
+
+## Arithmetic guide (owner, 2026-12-14)
+Same tip-by-tip format. Each tip teaches one method on three problems (five table pairs for the last), worked out in small steps:
+- Add the tens, then the ones (base-ten blocks); round up, then take back (number line); subtract by counting up (number line hops); split to multiply (area grid in blue and orange parts); know the tables both ways (12 × 12 grid that fills in).
+- **Only the steps answered so far and the current one show.** The next step appears once the current one is answered (owner: "first make the user submit the answer to 40 plus 30, and then 7 plus 8 shows up").
+- A correct answer moves on by itself (no Enter, like Sprint). Timing, tuned with the owner: about 0.22 s beat (box turns green) before the next step slides in; a finished problem holds about 0.65 s, then fades to the next. Reduced motion: no slides or fades.

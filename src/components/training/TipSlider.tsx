@@ -34,6 +34,8 @@ export function TipSlider({ count, renderStep, end }: {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // While typing an answer, the arrow keys move the cursor in the box, not between tips.
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === "ArrowRight" || e.key === "Enter") goRef.current(1);
       else if (e.key === "ArrowLeft") goRef.current(-1);
     };

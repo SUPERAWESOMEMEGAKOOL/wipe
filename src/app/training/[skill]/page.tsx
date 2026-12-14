@@ -3,6 +3,14 @@ import { DRILL_ORDER, DRILLS, SKILL_LABEL } from "@/lib/drills/registry";
 import { GUIDES, isSkill } from "@/lib/training/lessons";
 import { Actions, Card, LinkButton, Page } from "@/components/ui";
 import { TypingGuide } from "@/components/training/TypingGuide";
+import { ArithmeticGuide } from "@/components/training/ArithmeticGuide";
+import type { Skill } from "@/lib/drills/types";
+
+/** Skills whose training is a visual, tip-by-tip guide; the others still show text. */
+const VISUAL_GUIDES: Partial<Record<Skill, (props: { testHref: string }) => React.ReactNode>> = {
+  typing: TypingGuide,
+  arithmetic: ArithmeticGuide,
+};
 
 export function generateStaticParams() {
   return Object.keys(GUIDES).map((skill) => ({ skill }));
@@ -15,17 +23,20 @@ export default async function TrainingPage({ params }: { params: Promise<{ skill
   const guide = GUIDES[skill];
   const drill = DRILL_ORDER.find((d) => DRILLS[d].skill === skill);
 
-  // Typing has its own guide: one tip at a time, each a short task to type. The other skills still use text.
-  if (skill === "typing") {
+  // Visual guides: one tip at a time, each a short task. The other skills still use text.
+  const Guide = VISUAL_GUIDES[skill];
+  if (Guide) {
     const sources = guide.lessons.flatMap((l) => (l.source ? [l.source] : []));
     return (
       <Page label="Training" title={SKILL_LABEL[skill]} wide>
-        <TypingGuide testHref={`/drills/${drill}`} />
+        <Guide testHref={`/drills/${drill}`} />
         <div className="flex items-start justify-between gap-4 text-sm text-gray-500">
-          <details>
-            <summary className="cursor-pointer">Sources</summary>
-            <ul className="mt-2 list-disc pl-5">{sources.map((s) => <li key={s}>{s}</li>)}</ul>
-          </details>
+          {sources.length > 0 ? (
+            <details>
+              <summary className="cursor-pointer">Sources</summary>
+              <ul className="mt-2 list-disc pl-5">{sources.map((s) => <li key={s}>{s}</li>)}</ul>
+            </details>
+          ) : <span />}
           <LinkButton href="/#training" variant="secondary">Back</LinkButton>
         </div>
       </Page>

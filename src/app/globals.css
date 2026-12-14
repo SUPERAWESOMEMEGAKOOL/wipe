@@ -79,3 +79,11 @@ html.scrolling {
 @keyframes nudge {
   50% { transform: translateX(4px); }
 }
+
+/* The arithmetic guide: a new step slides in; the picture eases in when it changes. */
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+@keyframes settle {
+  from { opacity: 0.55; }
+}
