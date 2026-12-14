@@ -51,6 +51,7 @@ export function menuItems(data: Pick<HomeData, "signedIn" | "name" | "avatar" | 
     ...(status && !status.baselineComplete ? [{ href: "/baseline", label: "Baseline test", note: "to do" }] : []),
     ...(status?.checkpointDue ? [{ href: "/checkpoint", label: "Checkpoint", note: status.activeCheckpoint ? "in progress" : "ready" }] : []),
     { href: "/stats", label: "Statistics" },
+    { href: "/#training", label: "Training" },
     { href: "/settings", label: "Settings" },
   ];
 }

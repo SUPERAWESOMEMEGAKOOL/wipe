@@ -48,3 +48,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .recap-in, .recap-in::backdrop { animation: none; }
 }
+
+/* The menu's Training link scrolls the front page down to its section; jump instead when motion is reduced. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}

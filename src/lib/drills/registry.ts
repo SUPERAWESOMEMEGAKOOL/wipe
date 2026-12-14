@@ -9,6 +9,9 @@ import typingLevels from "./typing/levels.json";
 /** Also the order of the baseline and checkpoint tests. Typing came later (owner request, 2026-12-13). */
 export const DRILL_ORDER: DrillId[] = ["chain", "pattern", "word-burst", "snap", "sprint", "typing"];
 
+/** The order the skills are shown in on the front page (the brain's boxes and the Training section). */
+export const SKILL_ORDER: readonly Skill[] = ["thinking", "reaction", "memory", "arithmetic", "language", "typing"];
+
 export const SKILL_LABEL: Record<Skill, string> = {
   memory: "Memory", thinking: "Thinking", language: "Language", reaction: "Reaction", arithmetic: "Arithmetic", typing: "Typing",
 };
