@@ -64,3 +64,12 @@ Same tip-by-tip format, each tip a small Snap in a box (red for a random 1–4 s
 - React, don't guess: 5 tries; a strip marks each random wait.
 - Your first tries are slower: 8 tries as bars (first two in orange), then the first two against the rest.
 - A fourth tip on device delay was mocked up and **removed by the owner**.
+
+## Language guide
+
+Four tips, Word Burst-style: words send themselves (autoSubmitDecision; a word that could still grow goes after a 450 ms pause), the box turns orange when no word starts like the input or it breaks the tip's rule. Never the baseline letter P. Nothing is scored or saved.
+
+1. **Go through the second letter** (S): a tree with S in the middle and branches sa–, se–, sh–, st–, sp–. One branch lights at a time; a word starting with it fills it.
+2. **Cluster, then switch** (T): 8 words gather in bubbles by their first two letters. A bar fills while idle; after 4 s, "Stuck? Switch: try tr…" names a group not used yet. Repeats (any form) are refused.
+3. **New words, not new forms** (C): a demo (cat, then cats and catted join it), then 4 different words; a form of a word already found joins its bubble with no new point.
+4. **Short words count too** (M): mud and marshmallow race at the same typing speed and both get +1; then 5 words of 4 letters or fewer.
