@@ -1,12 +1,12 @@
 import { DRILLS, SKILL_LABEL } from "@/lib/drills/registry";
 import type { DrillStats } from "@/lib/engine/stats";
 import { formatChange, formatScore } from "@/components/drill/format";
-import { CompareBars, LevelMeter, ProgressChart } from "@/components/stats/SkillGraphics";
+import { CompareBars, ProgressChart } from "@/components/stats/SkillGraphics";
 import { Card, Label } from "@/components/ui";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
-/** One skill on the Stats page, as pictures: its line of standard tests, Day One vs now, and its level. */
+/** One skill on the Stats page, as pictures: its line of standard tests, and Day One vs now. */
 export function SkillCard({ d }: { d: DrillStats }) {
   return (
     <Card className="gap-4">
@@ -22,14 +22,13 @@ export function SkillCard({ d }: { d: DrillStats }) {
         )}
       </div>
       <ProgressChart drillId={d.drillId} values={d.chart} />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div>
         <CompareBars drillId={d.drillId} rows={[
           { label: "Day One", value: d.dayOne?.score ?? null },
           { label: "Now", value: d.now, strong: true },
           { label: "Best test", value: d.bestStandard },
           ...(d.lastCheckpoint ? [{ label: `Checkpoint ${d.lastCheckpoint.number}`, value: d.lastCheckpoint.score }] : []),
         ]} />
-        <LevelMeter drillId={d.drillId} level={d.level} />
       </div>
       {/* The same numbers as a table, for screen readers. */}
       <table className="sr-only">
@@ -39,7 +38,6 @@ export function SkillCard({ d }: { d: DrillStats }) {
           <tr><th>Now</th><td>{d.now === null ? "no standard test yet" : formatScore(d.drillId, d.now)}</td></tr>
           <tr><th>Change</th><td>{d.change ? formatChange(d.change) : "none yet"}</td></tr>
           <tr><th>Best standard test</th><td>{d.bestStandard === null ? "none" : `${formatScore(d.drillId, d.bestStandard)}, ${d.standardCount} tests`}</td></tr>
-          <tr><th>Training level</th><td>{d.level ?? "not set"}</td></tr>
         </tbody>
       </table>
     </Card>

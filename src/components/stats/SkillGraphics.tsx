@@ -1,18 +1,18 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { DRILLS, maxLevel } from "@/lib/drills/registry";
+import { DRILLS } from "@/lib/drills/registry";
 import type { DrillId } from "@/lib/drills/types";
 import { formatScore } from "@/components/drill/format";
 
 /** Chart inks: one series in near-black, recessive greys for everything else. */
-const INK = "#111827";
+export const INK = "#111827";
 const WASH = "rgba(17, 24, 39, 0.08)";
-const GRID = "#e5e7eb";
+export const GRID = "#e5e7eb";
 const REF = "#6b7280";
 
 /** The element's width in pixels (so charts draw at their real size and text is never stretched). */
-function useWidth<T extends HTMLElement>() {
+export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
@@ -143,24 +143,6 @@ export function CompareBars({ drillId, rows }: { drillId: DrillId; rows: { label
         </div>
       ))}
       {!DRILLS[drillId].higherIsBetter && <p className="text-[11px] text-gray-500">Shorter bars are faster.</p>}
-    </div>
-  );
-}
-
-/** The training level as a row of steps, filled up to the current one. */
-export function LevelMeter({ drillId, level }: { drillId: DrillId; level: number | null }) {
-  const steps = maxLevel(drillId);
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="text-gray-500">Training level</span>
-        <span className="tabular-nums"><span className="font-semibold text-gray-900">{level ?? "—"}</span><span className="text-gray-500"> / {steps}</span></span>
-      </div>
-      <div className="flex gap-[2px]" role="img" aria-label={`Training level ${level ?? "not set"} of ${steps}`}>
-        {Array.from({ length: steps }, (_, i) => (
-          <span key={i} className={`h-2 flex-1 first:rounded-l last:rounded-r ${level !== null && i < level ? "bg-gray-900" : "bg-gray-200"}`} />
-        ))}
-      </div>
     </div>
   );
 }

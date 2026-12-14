@@ -4,7 +4,6 @@ import type { TestResult } from "@/lib/db/types";
 import { median } from "@/lib/stats";
 import { standardScores } from "./battery";
 import { changeVsDayOne, type DayOneChange } from "./progress";
-import type { SkillState } from "./skill-state";
 
 export interface DrillStats {
   drillId: DrillId;
@@ -19,9 +18,6 @@ export interface DrillStats {
   /** Number of standard-settings scores since the baseline. */
   standardCount: number;
   lastCheckpoint: { number: number; score: number } | null;
-  /** Current training level and the best training score at that level. */
-  level: number | null;
-  bestAtLevel: number | null;
   /** Day One, then every standard-settings score, oldest first (for the chart). */
   chart: number[];
 }
@@ -29,7 +25,6 @@ export interface DrillStats {
 export interface TodayRound {
   drillId: DrillId;
   mode: DrillMode;
-  level: number;
   score: number;
   startedAt: string;
 }
@@ -52,12 +47,11 @@ export interface StatsInput {
   runs: Record<DrillId, DrillResult[]>;
   /** Every standard-settings run of each drill, not just recent ones. */
   standard: Record<DrillId, DrillResult[]>;
-  states: Record<DrillId, SkillState | null>;
   /** Counted in the database, so it is right however many rounds were played. */
   roundsThisWeek: number;
 }
 
-export function buildStats({ results, runs, standard, states, roundsThisWeek }: StatsInput, now: Date): Stats {
+export function buildStats({ results, runs, standard, roundsThisWeek }: StatsInput, now: Date): Stats {
   const drills = DRILL_ORDER.map((d): DrillStats => {
     const higher = DRILLS[d].higherIsBetter;
     const base = results.find((r) => r.kind === "baseline" && r.drillId === d) ?? null;
@@ -65,7 +59,6 @@ export function buildStats({ results, runs, standard, states, roundsThisWeek }: 
     const m = median(scores.slice(-5));
     const checkpoints = results.filter((r) => r.kind === "checkpoint" && r.drillId === d);
     const cp = checkpoints.at(-1) ?? null;
-    const state = states[d];
     return {
       drillId: d,
       dayOne: base && { score: base.rawScore, takenAt: base.takenAt },
@@ -74,8 +67,6 @@ export function buildStats({ results, runs, standard, states, roundsThisWeek }: 
       bestStandard: scores.length === 0 ? null : higher ? Math.max(...scores) : Math.min(...scores),
       standardCount: scores.length,
       lastCheckpoint: cp && { number: cp.checkpointNumber as number, score: cp.rawScore },
-      level: state?.currentLevel ?? null,
-      bestAtLevel: state?.personalBest[String(state.currentLevel)] ?? null,
       chart: [...(base ? [base.rawScore] : []), ...scores],
     };
   });
@@ -85,7 +76,7 @@ export function buildStats({ results, runs, standard, states, roundsThisWeek }: 
   const today = all
     .filter((r) => new Date(r.startedAt).getTime() >= dayStart)
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
-    .map((r) => ({ drillId: r.drillId, mode: r.mode, level: r.levelStart, score: r.score, startedAt: r.startedAt }));
+    .map((r) => ({ drillId: r.drillId, mode: r.mode, score: r.score, startedAt: r.startedAt }));
   const retested = drills.filter((s) => s.change !== null);
   return {
     drills,

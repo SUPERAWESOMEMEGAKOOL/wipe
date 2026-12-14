@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DRILL_ORDER } from "@/lib/drills/registry";
 import type { DrillId, DrillResult } from "@/lib/drills/types";
-import { countRunsSince, getDrillRuns, getSkillStates, getStandardRuns, getTestResults } from "./queries";
+import { countRunsSince, getDrillRuns, getStandardRuns, getTestResults } from "./queries";
+import { getDailyHistory } from "./day";
 import type { TestResult } from "./types";
 
 export interface History {
@@ -21,11 +22,11 @@ export async function loadHistory(sb: SupabaseClient): Promise<History> {
   return { results, runs, standard };
 }
 
-/** Everything the Stats page (and the weekly look back) shows. */
+/** Everything the Stats page (and the weekly look back) shows, with every day's score. */
 export async function loadStats(sb: SupabaseClient) {
   const now = new Date();
-  const [history, states, roundsThisWeek] = await Promise.all([
-    loadHistory(sb), getSkillStates(sb), countRunsSince(sb, new Date(now.getTime() - 7 * 86_400_000)),
+  const [history, daily, roundsThisWeek] = await Promise.all([
+    loadHistory(sb), getDailyHistory(sb), countRunsSince(sb, new Date(now.getTime() - 7 * 86_400_000)),
   ]);
-  return { ...history, states, roundsThisWeek };
+  return { ...history, daily, roundsThisWeek };
 }
