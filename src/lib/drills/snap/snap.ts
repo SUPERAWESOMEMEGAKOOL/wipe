@@ -85,3 +85,18 @@ export function reactionTimeMs(goAt: number | null, pressAt: number): number {
 export function isPrimaryPress(e: { button: number; ctrlKey: boolean }): boolean {
   return e.button === 0 && !e.ctrlKey;
 }
+
+/** The daily test adds this much to the time for each early tap (on red, or a guess under 100 ms). */
+export const EARLY_TAP_PENALTY_MS = 50;
+
+/**
+ * The test's score in ms (lower is better): the median of the valid tries. In the daily test each early tap
+ * adds EARLY_TAP_PENALTY_MS, so guessing the moment doesn't pay. Baseline and checkpoints keep the plain
+ * median, so they stay comparable with Day One. Null when there is no valid try.
+ */
+export function snapTestScore(trials: SnapTrial[], mode: DrillMode): number | null {
+  const s = scoreSnap(trials);
+  if (s.medianRtMs === null) return null;
+  const early = mode === "standard" ? s.falseStarts + s.anticipations : 0;
+  return s.medianRtMs + early * EARLY_TAP_PENALTY_MS;
+}

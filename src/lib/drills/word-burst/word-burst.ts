@@ -157,3 +157,13 @@ export function dailyLetter(day: number): string {
   const days = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
   return DAILY_LETTERS[days % DAILY_LETTERS.length];
 }
+
+/**
+ * While typing: "send" a word nothing longer could still mean; "wait" (a short pause, then send) for a word
+ * that might grow (car → carpet); otherwise "keep" typing. A misspelling is never marked wrong here: it
+ * counts as wrong only once the user submits it with Space or Enter.
+ */
+export function whileTyping(input: string, sortedWords: string[], baseOf: (w: string) => string = (w) => w): "send" | "wait" | "keep" {
+  const d = autoSubmitDecision(input, sortedWords, baseOf);
+  return d === "now" ? "send" : d === "wait" ? "wait" : "keep";
+}

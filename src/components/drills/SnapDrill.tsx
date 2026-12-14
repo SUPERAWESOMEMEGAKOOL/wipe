@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import { getLevelParams } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
 import {
-  isPrimaryPress, isValidTrial, onShown, randomForeperiod, reactionTimeMs, scoreSnap, snapAccuracy, snapRunOutcome, type SnapTrial,
+  EARLY_TAP_PENALTY_MS, isPrimaryPress, isValidTrial, onShown, randomForeperiod, reactionTimeMs, scoreSnap, snapAccuracy, snapRunOutcome, snapTestScore, type SnapTrial,
 } from "@/lib/drills/snap/snap";
 import { createRng } from "@/lib/random";
 import type { DrillProps, TrialRecord } from "@/lib/drills/types";
@@ -26,7 +26,7 @@ const PRACTICE_TRIALS = 2;
 export function SnapDrill(props: DrillProps) {
   return (
     <DrillFrame drillId="snap" mode={props.mode} level={props.level}
-      instructions="The whole screen is used. When it turns red, wait. When it turns green, click, tap or press Space as fast as you can. After each try, press again to start the next one. If you press too soon, that try is repeated. Reaction times depend on your device and its input lag.">
+      instructions={`The whole screen is used. When it turns red, wait. When it turns green, click, tap or press Space as fast as you can. After each try, press again to start the next one. If you press too soon, that try is repeated${props.mode === "standard" ? ` and ${EARLY_TAP_PENALTY_MS} ms is added to your time` : ""}. Reaction times depend on your device and its input lag.`}>
       <SnapRun {...props} />
     </DrillFrame>
   );
@@ -46,6 +46,8 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
   const lvl = levelForMode("snap", mode, level);
   const params = getLevelParams<SnapParams>("snap", lvl);
   const target = mode === "practice" ? PRACTICE_TRIALS : params.trials;
+  /** The daily test counts early taps against the time; the baseline and checkpoints don't. */
+  const penalty = mode === "standard" ? `, and ${EARLY_TAP_PENALTY_MS} ms is added to your time` : "";
 
   const [startedAtMs] = useState(() => Date.now());
   const [rng] = useState(() => createRng(Date.now()));
@@ -84,7 +86,8 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
 
   function finish() {
     const s = scoreSnap(trials.current);
-    if (s.medianRtMs === null || snapRunOutcome(trials.current, target, mode) === "restart") {
+    const score = snapTestScore(trials.current, mode);
+    if (score === null || s.medianRtMs === null || snapRunOutcome(trials.current, target, mode) === "restart") {
       // Not enough valid tries for a real reaction time: start over instead of saving.
       trials.current = [];
       setValidCount(0);
@@ -99,7 +102,7 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
     }));
     onFinish(buildResult({
       drillId: "snap", mode, levelStart: lvl, levelEnd: lvl,
-      score: s.medianRtMs ?? 0, accuracy: snapAccuracy(trials.current), medianRtMs: s.medianRtMs, endedEarly: false,
+      score, accuracy: snapAccuracy(trials.current), medianRtMs: s.medianRtMs, endedEarly: false,
       trials: records, startedAtMs, endedAtMs: Date.now(),
     }));
   }
@@ -124,7 +127,7 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
         const rt = reactionTimeMs(goAt.current, pressAt);
         const trial = { rtMs: rt, falseStart: false };
         record(trial);
-        setLastText(isValidTrial(trial) ? `${rt} ms` : "Too fast to be a reaction (under 100 ms). This try is repeated.");
+        setLastText(isValidTrial(trial) ? `${rt} ms` : `Too fast to be a reaction (under 100 ms). This try is repeated${penalty}.`);
         setPhase("result");
         return;
       }
@@ -152,7 +155,7 @@ function SnapRun({ mode, level, onFinish }: DrillProps) {
     waiting: { big: "Wait for green…", small: "" },
     go: { big: "Press!", small: "" },
     result: { big: lastText, small: goOn },
-    tooSoon: { big: "Too soon!", small: runOver ? goOn : "This try is repeated. Press Space, click or tap to try again." },
+    tooSoon: { big: "Too soon!", small: runOver ? goOn : `This try is repeated${penalty}. Press Space, click or tap to try again.` },
     restart: { big: "Too many early presses", small: "There are not enough valid tries to give a reliable time. Press Space, click or tap to start again." },
   };
 

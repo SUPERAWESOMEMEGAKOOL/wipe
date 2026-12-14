@@ -116,3 +116,15 @@ test("only a primary press counts (left click, touch, pen); right and middle cli
   // Ctrl-click opens the context menu on a Mac, like a right click.
   expect(isPrimaryPress({ button: 0, ctrlKey: true })).toBe(false);
 });
+
+test("the daily test adds 50 ms for each early tap (on red, or a guess under 100 ms)", async () => {
+  const { snapTestScore, EARLY_TAP_PENALTY_MS } = await import("./snap");
+  expect(EARLY_TAP_PENALTY_MS).toBe(50);
+  const tries = [250, 260, 270, 280, 290].map((rtMs) => ({ rtMs, falseStart: false }));
+  expect(snapTestScore(tries, "standard")).toBe(270);
+  const early = [...tries, { rtMs: null, falseStart: true }, { rtMs: 60, falseStart: false }];
+  expect(snapTestScore(early, "standard")).toBe(370);
+  // Baseline and checkpoints keep the old rule, so they stay comparable with Day One.
+  expect(snapTestScore(early, "baseline")).toBe(270);
+  expect(snapTestScore([], "standard")).toBeNull();
+});

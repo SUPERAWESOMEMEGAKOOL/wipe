@@ -144,3 +144,14 @@ test("the daily letter rotates through easy letters and is never the baseline le
   }
   expect(seen.size).toBe(5);
 });
+
+test("while typing, only a real word is sent; a misspelling waits for Space or Enter", async () => {
+  const { whileTyping } = await import("./word-burst");
+  const sorted = ["pop", "pops", "potato", "potatoes"];
+  const baseOf = (w: string) => ({ pops: "pop", potatoes: "potato" })[w] ?? w;
+  expect(whileTyping("potato", sorted, baseOf)).toBe("send"); // nothing longer but its own forms
+  expect(whileTyping("pop", sorted, baseOf)).toBe("send");
+  expect(whileTyping("po", sorted, baseOf)).toBe("keep");
+  expect(whileTyping("potatx", sorted, baseOf)).toBe("keep"); // misspelled: not wrong until submitted
+  expect(whileTyping("q", sorted, baseOf)).toBe("keep");
+});
