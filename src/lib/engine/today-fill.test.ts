@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { DRILL_ORDER } from "@/lib/drills/registry";
-import { startOfToday, todayFill } from "./today-fill";
+import { msUntilTomorrow, startOfToday, todayFill } from "./today-fill";
 
 const now = new Date(2026, 11, 13, 15, 0); // 3 pm local time
 const today = (h: number) => new Date(2026, 11, 13, h).toISOString();
@@ -25,4 +25,15 @@ test("yesterday's drills do not count, and every drill done today fills it compl
 
 test("unknown drill ids are ignored", () => {
   expect(todayFill([{ drillId: "juggling", at: today(8) }], now).done).toEqual([]);
+});
+
+test("msUntilTomorrow counts to the next local midnight", () => {
+  expect(msUntilTomorrow(new Date(2026, 11, 14, 23, 59, 0))).toBe(60_000);
+  expect(msUntilTomorrow(new Date(2026, 11, 14, 0, 0, 0))).toBe(24 * 3600_000);
+});
+
+test("yesterday's rounds don't count once the day has changed", () => {
+  const played = [{ drillId: DRILL_ORDER[0], at: new Date(2026, 11, 13, 21, 0).toISOString() }];
+  expect(todayFill(played, new Date(2026, 11, 13, 23, 0)).done).toEqual([DRILL_ORDER[0]]);
+  expect(todayFill(played, new Date(2026, 11, 14, 0, 5)).done).toEqual([]);
 });

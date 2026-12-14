@@ -19,3 +19,8 @@ export function todayFill(
   const done = DRILL_ORDER.filter((d) => seen.has(d));
   return { done, fraction: done.length / DRILL_ORDER.length };
 }
+
+/** Milliseconds from `now` to the next local midnight, when "today" starts over. */
+export function msUntilTomorrow(now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
+}

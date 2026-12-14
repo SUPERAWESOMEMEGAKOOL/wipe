@@ -8,6 +8,7 @@ import { getProfile } from "@/lib/db/queries";
 import { DRILL_ORDER, DRILLS, SKILL_LABEL, SKILL_ORDER } from "@/lib/drills/registry";
 import { batteryStatus } from "@/lib/engine/battery";
 import { prefetchLoad, useLoad } from "@/lib/use-load";
+import { useToday } from "@/lib/use-today";
 import { loadToday } from "@/app/today/load-today";
 import { WeeklyRecap } from "@/components/WeeklyRecap";
 import { BrainStage, type SkillBox } from "@/components/home/BrainStage";
@@ -27,13 +28,15 @@ const SKILLS: SkillBox[] = SKILL_ORDER.map((skill) => ({
 
 /** The front page, for everyone: the brain, the logo and the menu. */
 export default function HomePage() {
-  const { data, error } = useLoad(loadHome, "home");
+  const { data, error, reload } = useLoad(loadHome, "home");
+  // Moves on at midnight and reloads when the tab comes back, so a page left open never shows yesterday.
+  const now = useToday(reload);
   const results = data?.results ?? null;
-  const status = results ? batteryStatus(results, new Date()) : null;
+  const status = results ? batteryStatus(results, now) : null;
   const baselineComplete = status?.baselineComplete ?? false;
   // Each drill done today (a training round or a test) fills an equal share of the brain.
   const today = data?.signedIn
-    ? todayFill([...data.runsToday, ...(results ?? []).map((r) => ({ drillId: r.drillId, at: r.takenAt }))], new Date())
+    ? todayFill([...data.runsToday, ...(results ?? []).map((r) => ({ drillId: r.drillId, at: r.takenAt }))], now)
     : null;
 
   // Load the main pages' data in the background, so they open straight away.
