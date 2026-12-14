@@ -131,3 +131,16 @@ test("the wait before sending a word that could still grow follows the user's ty
   // Pauses to think of the next word are not typing speed.
   expect(idleDelayMs([120, 130, 3000, 110, 125, 2500, 115, 120])).toBe(300);
 });
+
+test("the daily letter rotates through easy letters and is never the baseline letter", async () => {
+  const { DAILY_LETTERS, dailyLetter } = await import("./word-burst");
+  expect(DAILY_LETTERS).toEqual(["S", "C", "B", "T", "M"]);
+  const seen = new Set<string>();
+  for (let d = 20261201; d <= 20261231; d++) {
+    const l = dailyLetter(d);
+    expect(l).not.toBe(BASELINE_LETTER);
+    expect(DAILY_LETTERS).toContain(l);
+    seen.add(l);
+  }
+  expect(seen.size).toBe(5);
+});

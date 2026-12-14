@@ -99,3 +99,14 @@ export function nextCandidates(rng: Rng, stair: StaircaseState, used: number[]):
   };
   return { correct: after(true), wrong: after(false) };
 }
+
+/**
+ * The daily test: 12 items, 2 per level easy to hard, drawn from the training pool (real MaRs-IB items,
+ * never the test set or the practice item), seeded by the day (dayKey) so the whole day gets the same set.
+ */
+export function dailySet(day: number): { item: number; order: OptionId[] }[] {
+  const rng = createRng(day);
+  return Array.from({ length: MARSIB_LEVELS }, (_, i) => shuffle(rng, trainingPool(i + 1)).slice(0, 2))
+    .flat()
+    .map((item) => ({ item, order: optionOrder(rng) }));
+}

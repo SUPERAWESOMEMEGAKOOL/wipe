@@ -147,3 +147,13 @@ export async function loadWordData(letter: string): Promise<WordData> {
   const sorted = (await words.text()).split("\n").filter(Boolean).sort();
   return { sorted, set: new Set(sorted), forms: forms.ok ? parseForms(await forms.text()) : new Map() };
 }
+
+/** Letters for the daily test: easy letters with many common words, never the baseline letter. */
+export const DAILY_LETTERS = ["S", "C", "B", "T", "M"] as const;
+
+/** The day's letter (day = dayKey): one after another, so any five days in a row use all five. */
+export function dailyLetter(day: number): string {
+  const y = Math.floor(day / 10000), m = Math.floor(day / 100) % 100, d = day % 100;
+  const days = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
+  return DAILY_LETTERS[days % DAILY_LETTERS.length];
+}

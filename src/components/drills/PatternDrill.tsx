@@ -5,12 +5,13 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { maxLevel } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
 import {
-  CORRECT_OPTION, PRACTICE_ITEM, SECONDS_PER_ITEM, baselineSet, imageUrl, itemImageUrls, levelOf, nextCandidates,
+  CORRECT_OPTION, PRACTICE_ITEM, dailySet, SECONDS_PER_ITEM, baselineSet, imageUrl, itemImageUrls, levelOf, nextCandidates,
   nextTrainingItem, optionOrder, type OptionId, type Shown,
 } from "@/lib/drills/pattern/pattern";
 import { createStaircase, type StaircaseState } from "@/lib/engine/staircase";
 import { shouldEndEarly } from "@/lib/engine/fatigue";
 import { createRng } from "@/lib/random";
+import { dayKey } from "@/lib/engine/today-fill";
 import { areLoaded, preloadImages } from "@/lib/preload";
 import type { DrillProps, DrillResult, TrialRecord } from "@/lib/drills/types";
 import { nowMs } from "@/lib/time";
@@ -38,7 +39,8 @@ function PatternRun({ mode, level, onFinish }: DrillProps) {
 
   const [startedAtMs] = useState(() => Date.now());
   const [rng] = useState(() => createRng(Date.now()));
-  const [fixed] = useState<Shown[]>(() => (fixedSet ? baselineSet() : []));
+  // The baseline and checkpoints use the fixed test set; the daily test gets fresh items each day.
+  const [fixed] = useState<Shown[]>(() => (mode === "baseline" ? baselineSet() : mode === "standard" ? dailySet(dayKey(new Date())) : []));
   const [stair, setStair] = useState<StaircaseState>(() => createStaircase(startLevel, 1, maxLevel("pattern")));
   const [shown, setShown] = useState<Shown>(() =>
     fixedSet ? fixed[0]

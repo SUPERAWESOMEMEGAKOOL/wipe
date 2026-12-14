@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { getLevelParams } from "@/lib/drills/registry";
 import { buildResult, levelForMode } from "@/lib/drills/mode";
 import {
-  BASELINE_LETTER, autoSubmitDecision, createWordBurst, idleDelayMs, loadWordData, pickLetter, submitWord, wordBurstScore,
+  BASELINE_LETTER, autoSubmitDecision, createWordBurst, dailyLetter, idleDelayMs, loadWordData, pickLetter, submitWord, wordBurstScore,
   type WordBurstState, type WordData,
 } from "@/lib/drills/word-burst/word-burst";
 import { createRng } from "@/lib/random";
+import { dayKey } from "@/lib/engine/today-fill";
 import type { DrillProps, TrialRecord } from "@/lib/drills/types";
 import { DrillFrame } from "@/components/drill/DrillFrame";
 import { Loading } from "@/components/ui";
@@ -24,6 +25,8 @@ export function WordBurstDrill(props: DrillProps) {
   const [letter] = useState(() =>
     props.mode === "practice" ? PRACTICE_LETTER
       : props.mode === "training" ? pickLetter(createRng(Date.now()), params.tier)
+      // The baseline and checkpoints always use P; the daily test changes letter each day.
+      : props.mode === "standard" ? dailyLetter(dayKey(new Date()))
       : BASELINE_LETTER,
   );
   const [words, setWords] = useState<WordData | null>(null);

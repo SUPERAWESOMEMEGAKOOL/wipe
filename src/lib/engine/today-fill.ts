@@ -24,3 +24,8 @@ export function todayFill(
 export function msUntilTomorrow(now: Date): number {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
 }
+
+/** The local date as a number, yyyymmdd (e.g. 20261214): the same all day, for picking the day's test content. */
+export function dayKey(now: Date): number {
+  return now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+}

@@ -105,3 +105,21 @@ test("training: new items first; once a level runs out, the item shown longest a
     used.push(item);
   }
 });
+
+test("the daily set: 12 real MaRs-IB items, 2 per level, never test or practice items", async () => {
+  const { dailySet } = await import("./pattern");
+  const set = dailySet(20261214);
+  expect(set).toHaveLength(12);
+  expect(set.map((s) => levelOf(s.item))).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
+  for (const s of set) {
+    expect(BASELINE_ITEMS).not.toContain(s.item);
+    expect(s.item).not.toBe(PRACTICE_ITEM);
+  }
+  expect(new Set(set.map((s) => s.item)).size).toBe(12);
+});
+
+test("the daily set is the same all day and changes from day to day", async () => {
+  const { dailySet } = await import("./pattern");
+  expect(dailySet(20261214)).toEqual(dailySet(20261214));
+  expect(dailySet(20261214).map((s) => s.item)).not.toEqual(dailySet(20261215).map((s) => s.item));
+});

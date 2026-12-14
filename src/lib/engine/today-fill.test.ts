@@ -37,3 +37,9 @@ test("yesterday's rounds don't count once the day has changed", () => {
   expect(todayFill(played, new Date(2026, 11, 13, 23, 0)).done).toEqual([DRILL_ORDER[0]]);
   expect(todayFill(played, new Date(2026, 11, 14, 0, 5)).done).toEqual([]);
 });
+
+test("dayKey is the local date as yyyymmdd", async () => {
+  const { dayKey } = await import("./today-fill");
+  expect(dayKey(new Date(2026, 11, 14, 23, 0))).toBe(20261214);
+  expect(dayKey(new Date(2027, 0, 2, 0, 5))).toBe(20270102);
+});
