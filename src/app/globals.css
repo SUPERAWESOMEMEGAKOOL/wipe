@@ -101,3 +101,8 @@ html.scrolling {
 @keyframes drop {
   from { opacity: 0; transform: scale(0.8); }
 }
+
+/* The day's score: the card pops in over the greyed-out page. */
+@keyframes reveal-pop {
+  from { opacity: 0; transform: scale(0.92); }
+}

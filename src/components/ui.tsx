@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { SiteHeader } from "./SiteHeader";
 
 /**
@@ -45,7 +45,7 @@ const LOOK = {
 } as const;
 const BUTTON = `inline-flex items-center justify-center rounded-md px-4 py-2.5 text-center transition-colors duration-150 disabled:cursor-not-allowed ${focus}`;
 
-export function Button({ variant = "primary", className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" }) {
+export function Button({ variant = "primary", className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary"; ref?: Ref<HTMLButtonElement> }) {
   return <button className={`${BUTTON} ${LOOK[variant]} ${className}`} {...props} />;
 }
 
