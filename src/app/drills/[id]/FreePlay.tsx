@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getDrillRuns, getTestResults } from "@/lib/db/queries";
 import { ensureDaySession, getDay, lockDay } from "@/lib/db/day";
@@ -29,6 +30,7 @@ type Reveal = { score: ReturnType<typeof dayScore>; previousTotal: number | null
  */
 export function FreePlay({ drillId }: { drillId: DrillId }) {
   const def = DRILLS[drillId];
+  const router = useRouter();
   const { data, error, reload, fresh } = useLoad(async () => {
     const sb = createClient();
     const [runs, results, day] = await Promise.all([getDrillRuns(sb, drillId), getTestResults(sb), getDay(sb, startOfToday(new Date()))]);
@@ -105,11 +107,9 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
     setLock({ busy: true, error: "" });
     try {
       await withRetry(() => lockDay(createClient(), reveal.sessionId));
-      setReveal(null);
-      setLock({ busy: false, error: "" });
+      // Done with this skill: back to the front page, which loads the locked score.
       forgetLoad("home");
-      setStaleData(data);
-      reload();
+      router.push("/");
     } catch (e) {
       setLock({ busy: false, error: friendlyError(e) });
     }
@@ -148,12 +148,12 @@ export function FreePlay({ drillId }: { drillId: DrillId }) {
             : <Muted>Practice: it doesn&apos;t change today&apos;s score.</Muted>}
           busy={stale}
           onAgain={() => { setLast(null); setPlaying(Date.now()); }}
-          onNext={() => setLast(null)} nextLabel="Back"
+          onNext={() => router.push("/")} nextLabel="Home"
         />
         {reveal && (
           <DayReveal
             score={reveal.score} previousTotal={reveal.previousTotal} final={reveal.final}
-            busy={lock.busy} error={lock.error} onUse={useScore} onMore={() => setReveal(null)}
+            busy={lock.busy} error={lock.error} onUse={useScore} onMore={() => router.push("/")}
           />
         )}
       </Page>
