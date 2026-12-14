@@ -4,7 +4,7 @@ import { supabaseEnv } from "./env";
 
 /** Paths anyone can open without an account. */
 export const PUBLIC_PATHS = ["/", "/welcome", "/login", "/signup", "/reset-password"];
-export const isPublicPath = (path: string) => PUBLIC_PATHS.includes(path) || path.startsWith("/auth/");
+export const isPublicPath = (path: string) => PUBLIC_PATHS.includes(path) || path.startsWith("/auth/") || path.startsWith("/training/");
 
 /** Refreshes the auth session cookie and sends signed-out users to /login. */
 export async function updateSession(request: NextRequest) {
