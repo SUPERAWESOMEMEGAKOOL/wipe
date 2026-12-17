@@ -8,7 +8,6 @@ describe("pointsFor", () => {
     expect(pointsFor("sprint", 40)).toBe(500);
     expect(pointsFor("typing", 52)).toBe(500);
     expect(pointsFor("chain", 9)).toBe(500);
-    expect(pointsFor("pattern", 7)).toBe(500);
     expect(pointsFor("word-burst", 12)).toBe(500);
   });
 

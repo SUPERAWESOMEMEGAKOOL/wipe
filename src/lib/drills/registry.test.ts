@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import { DRILLS, DRILL_ORDER, getDrill, getLevelParams } from "./registry";
 
 describe("drill registry", () => {
-  test("has the six drills in order", () => {
-    expect(DRILL_ORDER).toEqual(["chain", "pattern", "word-burst", "snap", "sprint", "typing"]);
+  test("has the five drills in order", () => {
+    expect(DRILL_ORDER).toEqual(["chain", "word-burst", "snap", "sprint", "typing"]);
     for (const id of DRILL_ORDER) expect(getDrill(id).id).toBe(id);
   });
 

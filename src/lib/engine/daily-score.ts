@@ -11,7 +11,6 @@ export const POINTS_ANCHORS: Record<DrillId, [raw: number, points: number][]> = 
   // Longest sequence repeated.
   chain: [[0, 0], [4, 200], [7, 400], [9, 500], [12, 700], [15, 850], [20, 1000]],
   // MaRs-IB puzzles right out of 12.
-  pattern: [[0, 0], [4, 250], [7, 500], [9, 700], [11, 900], [12, 1000]],
   // Different words in 60 s.
   "word-burst": [[0, 0], [6, 250], [12, 500], [18, 700], [25, 900], [30, 1000]],
   // Correct answers in 120 s at Zetamac defaults.

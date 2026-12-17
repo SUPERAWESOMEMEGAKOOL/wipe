@@ -170,7 +170,6 @@ export function brainPlexus(scale = 1): Plexus {
 
 /** Where each skill "lives" on the brain (roughly), for the lines to start from. Local coordinates. */
 export const ANCHORS = {
-  thinking: new Vector3(0.22, 0.32, 0.62), // frontal lobe
   language: new Vector3(-0.66, -0.12, 0.22), // left side (Broca's / Wernicke's areas)
   memory: new Vector3(0.66, -0.2, -0.02), // temporal lobe (hippocampus)
   reaction: new Vector3(-0.2, 0.5, 0.02), // motor strip on top

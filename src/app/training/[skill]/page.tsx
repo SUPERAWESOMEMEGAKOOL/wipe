@@ -5,7 +5,6 @@ import { Actions, Card, LinkButton, Page } from "@/components/ui";
 import { TypingGuide } from "@/components/training/TypingGuide";
 import { ArithmeticGuide } from "@/components/training/ArithmeticGuide";
 import { MemoryGuide } from "@/components/training/MemoryGuide";
-import { ThinkingGuide } from "@/components/training/ThinkingGuide";
 import { ReactionGuide } from "@/components/training/ReactionGuide";
 import { LanguageGuide } from "@/components/training/LanguageGuide";
 import type { Skill } from "@/lib/drills/types";
@@ -15,7 +14,6 @@ const VISUAL_GUIDES: Partial<Record<Skill, (props: { testHref: string }) => Reac
   typing: TypingGuide,
   arithmetic: ArithmeticGuide,
   memory: MemoryGuide,
-  thinking: ThinkingGuide,
   reaction: ReactionGuide,
   language: LanguageGuide,
 };
@@ -36,8 +34,6 @@ export default async function TrainingPage({ params }: { params: Promise<{ skill
   if (Guide) {
     const sources = [
       ...guide.lessons.flatMap((l) => (l.source ? [l.source] : [])),
-      // The licence (CC BY-NC) asks for credit wherever the puzzles are shown.
-      ...(skill === "thinking" ? ["Puzzles: MaRs-IB, Chierchia et al. (2019), CC BY-NC 3.0, https://osf.io/g96f4/"] : []),
     ];
     return (
       <Page label="Training" title={SKILL_LABEL[skill]} wide>

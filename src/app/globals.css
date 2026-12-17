@@ -94,10 +94,7 @@ html.scrolling {
   to { stroke-dashoffset: 0; }
 }
 
-/* The thinking guide: the empty tile pulses; an option drops into place. */
-@keyframes gap-pulse {
-  50% { outline-color: #0072B2; }
-}
+/* The training guides: an item drops into place. */
 @keyframes drop {
   from { opacity: 0; transform: scale(0.8); }
 }

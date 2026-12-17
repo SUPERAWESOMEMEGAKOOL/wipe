@@ -1,29 +1,27 @@
 import type { DrillDef, DrillId, LevelTable, Skill } from "./types";
 import chainLevels from "./chain/levels.json";
-import patternLevels from "./pattern/levels.json";
 import wordBurstLevels from "./word-burst/levels.json";
 import snapLevels from "./snap/levels.json";
 import sprintLevels from "./sprint/levels.json";
 import typingLevels from "./typing/levels.json";
 
-/** Also the order of the baseline and checkpoint tests. Typing came later (owner request, 2026-12-13). */
-export const DRILL_ORDER: DrillId[] = ["chain", "pattern", "word-burst", "snap", "sprint", "typing"];
+/**
+ * Also the order of the baseline and checkpoint tests. Typing came later (owner request, 2026-12-13).
+ * Pattern (Thinking) was removed (owner, 2026-12-17); its saved rows stay in the database and are not loaded.
+ */
+export const DRILL_ORDER: DrillId[] = ["chain", "word-burst", "snap", "sprint", "typing"];
 
 /** The order the skills are shown in on the front page (the brain's boxes and the Training section). */
-export const SKILL_ORDER: readonly Skill[] = ["thinking", "reaction", "memory", "arithmetic", "language", "typing"];
+export const SKILL_ORDER: readonly Skill[] = ["reaction", "memory", "arithmetic", "language", "typing"];
 
 export const SKILL_LABEL: Record<Skill, string> = {
-  memory: "Memory", thinking: "Thinking", language: "Language", reaction: "Reaction", arithmetic: "Arithmetic", typing: "Typing",
+  memory: "Memory", language: "Language", reaction: "Reaction", arithmetic: "Arithmetic", typing: "Typing",
 };
 
 export const DRILLS: Record<DrillId, DrillDef> = {
   chain: {
     id: "chain", skill: "memory", name: "Chain",
     higherIsBetter: true, estimatedSeconds: 120, table: chainLevels as LevelTable,
-  },
-  pattern: {
-    id: "pattern", skill: "thinking", name: "Pattern",
-    higherIsBetter: true, estimatedSeconds: 150, table: patternLevels as LevelTable,
   },
   "word-burst": {
     id: "word-burst", skill: "language", name: "Word Burst",

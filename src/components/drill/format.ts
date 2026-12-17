@@ -5,7 +5,6 @@ export function formatScore(drillId: DrillId, score: number): string {
   switch (drillId) {
     case "snap": return `${Math.round(score)} ms`;
     case "chain": return `${score} in a row`;
-    case "pattern": return `${score}`;
     case "word-burst": return `${score} words`;
     case "sprint": return `${score} correct`;
     case "typing": return `${Math.round(score)} wpm`;

@@ -1,5 +1,5 @@
-export type Skill = "memory" | "thinking" | "language" | "reaction" | "arithmetic" | "typing";
-export type DrillId = "chain" | "pattern" | "word-burst" | "snap" | "sprint" | "typing";
+export type Skill = "memory" | "language" | "reaction" | "arithmetic" | "typing";
+export type DrillId = "chain" | "word-burst" | "snap" | "sprint" | "typing";
 /** "training" is only found on runs saved before training levels were removed (2026-12-14). */
 export type DrillMode = "practice" | "baseline" | "training" | "standard";
 

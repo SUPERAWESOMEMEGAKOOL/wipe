@@ -18,7 +18,6 @@ export interface SkillBox {
  */
 const PLACE: Record<AnchorName, { cls: string; from: [number, number] }> = {
   // Three a side on wide screens; rows of two on narrow ones.
-  thinking: { cls: "left-[4%] top-[10%] md:left-[22%] md:top-[14%]", from: [40, 30] },
   reaction: { cls: "right-[4%] top-[10%] md:right-[22%] md:top-[14%]", from: [-40, 30] },
   memory: { cls: "left-[4%] top-[62%] md:left-[14%] md:top-[42%]", from: [50, 0] },
   arithmetic: { cls: "right-[4%] top-[62%] md:right-[14%] md:top-[42%]", from: [-50, 0] },

@@ -11,14 +11,20 @@ const fullBaseline = DRILL_ORDER.map((d, i) => tr({ drillId: d, rawScore: i + 1,
 
 test("baseline in progress", () => {
   const s = batteryStatus(fullBaseline.slice(0, 2), new Date("2026-01-03T00:00:00Z"));
-  expect(s).toMatchObject({ baselineDone: ["chain", "pattern"], baselineComplete: false, checkpointDue: false });
+  expect(s).toMatchObject({ baselineDone: ["chain", "word-burst"], baselineComplete: false, checkpointDue: false });
 });
 
 test("complete baseline: checkpoint due 28 days after the last baseline drill", () => {
   expect(batteryStatus(fullBaseline, new Date("2026-02-01T00:00:00Z"))).toMatchObject({
-    baselineComplete: true, lastBatteryAt: "2026-01-06T10:00:00Z", checkpointDue: false, activeCheckpoint: null,
+    baselineComplete: true, lastBatteryAt: "2026-01-05T10:00:00Z", checkpointDue: false, activeCheckpoint: null,
   });
-  expect(batteryStatus(fullBaseline, new Date("2026-02-03T10:00:00Z")).checkpointDue).toBe(true);
+  expect(batteryStatus(fullBaseline, new Date("2026-02-02T10:00:00Z")).checkpointDue).toBe(true);
+});
+
+test("baseline is complete with the five current skills even without Pattern", () => {
+  // A Pattern result saved before Thinking was removed is not loaded, so the five others complete it.
+  expect(batteryStatus(fullBaseline, new Date("2026-01-06T00:00:00Z")).baselineComplete).toBe(true);
+  expect(fullBaseline.map((r) => r.drillId)).toEqual(["chain", "word-burst", "snap", "sprint", "typing"]);
 });
 
 test("checkpoint in progress is continued, not restarted", () => {
@@ -35,7 +41,7 @@ test("finished checkpoint resets the 28-day clock", () => {
 });
 
 test("Day One scores", () => {
-  expect(dayOneScores(fullBaseline.slice(0, 1))).toMatchObject({ chain: 1, pattern: null });
+  expect(dayOneScores(fullBaseline.slice(0, 1))).toMatchObject({ chain: 1, "word-burst": null });
 });
 
 test("standard scores merge standard runs and checkpoints in time order", () => {

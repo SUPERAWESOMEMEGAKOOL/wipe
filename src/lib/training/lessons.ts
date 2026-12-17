@@ -22,42 +22,6 @@ export interface SkillGuide {
 }
 
 export const GUIDES: Record<Skill, SkillGuide> = {
-  thinking: {
-    skill: "thinking",
-    teaser: "How to read a pattern puzzle",
-    lessons: [
-      {
-        title: "One feature at a time",
-        body: [
-          "Each puzzle hides a few rules, and every rule is about one feature: shape, number, colour, size or position.",
-          "Take one feature and follow it along the top row, then down a column. Once you've found its rule, move on to the next feature. Trying to see the whole picture at once is the usual way to get lost.",
-        ],
-        source: "Carpenter, Just & Shell (1990), What one intelligence test measures",
-      },
-      {
-        title: "Picture the answer before you look",
-        body: [
-          "Work out what the missing tile should look like before you look at the options. Then look for that tile.",
-          "If you go to the options first, the near-misses pull you towards them. People who build the answer first tend to score higher.",
-        ],
-        source: "Vigneau, Caissie & Bors (2006), Intelligence",
-      },
-      {
-        title: "Rule out, then choose",
-        body: [
-          "If you're stuck, use the rules you have found to cross out options. An option that breaks even one rule can't be the answer.",
-          "Two options left? Look again at the one feature where they differ.",
-        ],
-      },
-      {
-        title: "Mind the clock",
-        body: [
-          "You have 30 seconds a puzzle. If nothing is clicking after about 20, eliminate what you can and pick. A blank scores the same as a wrong answer.",
-        ],
-      },
-    ],
-  },
-
   reaction: {
     skill: "reaction",
     teaser: "Get ready, then let the colour move you",
@@ -245,7 +209,7 @@ export const GUIDES: Record<Skill, SkillGuide> = {
 
 };
 
-/** True for one of the six skills (and nothing inherited from Object, like "toString"). */
+/** True for one of the five skills (and nothing inherited from Object, like "toString"). */
 export function isSkill(s: string): s is Skill {
   return Object.prototype.hasOwnProperty.call(GUIDES, s);
 }

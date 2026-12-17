@@ -34,13 +34,13 @@ describe("homeDayLabel", () => {
     expect(homeDayLabel(three)).toBe("Today · 2,200 / 3,000");
     expect(homeDayLabel({ ...three, locked: true })).toBe("Today · 2,200 / 3,000 · final");
   });
-  it("is final after all six skills", async () => {
+  it("is final after all five skills", async () => {
     const { homeDayLabel } = await import("./day");
-    const six = day([
+    const all = day([
       { drillId: "snap", score: 275 }, { drillId: "sprint", score: 40 }, { drillId: "typing", score: 52 },
-      { drillId: "chain", score: 9 }, { drillId: "pattern", score: 7 }, { drillId: "word-burst", score: 12 },
+      { drillId: "chain", score: 9 }, { drillId: "word-burst", score: 12 },
     ]);
-    expect(homeDayLabel(six)).toBe("Today · 1,500 / 3,000 · final");
+    expect(homeDayLabel(all)).toBe("Today · 1,500 / 3,000 · final");
   });
 });
 
@@ -56,14 +56,14 @@ describe("revealAfter", () => {
     const three = day([...two.runs, { drillId: "typing", score: 52 }]);
     expect(revealAfter(three, "chain", 20)).toMatchObject({ previousTotal: 1500, final: false, score: { total: 2000 } });
   });
-  it("counts different skills, not runs, and is final at six", async () => {
+  it("counts different skills, not runs, and is final at five", async () => {
     const { revealAfter } = await import("./day");
     const doubled = day([{ drillId: "snap", score: 275 }, { drillId: "snap", score: 200 }]);
     expect(revealAfter(doubled, "sprint", 40)).toBeNull();
-    const five = day([
+    const four = day([
       { drillId: "snap", score: 275 }, { drillId: "sprint", score: 40 }, { drillId: "typing", score: 52 },
-      { drillId: "chain", score: 9 }, { drillId: "pattern", score: 7 },
+      { drillId: "chain", score: 9 },
     ]);
-    expect(revealAfter(five, "word-burst", 12)?.final).toBe(true);
+    expect(revealAfter(four, "word-burst", 12)?.final).toBe(true);
   });
 });

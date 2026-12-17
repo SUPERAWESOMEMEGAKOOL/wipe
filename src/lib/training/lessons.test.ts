@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GUIDES, isSkill } from "./lessons";
 import type { Skill } from "@/lib/drills/types";
 
-const SKILLS: Skill[] = ["memory", "thinking", "language", "reaction", "arithmetic", "typing"];
+const SKILLS: Skill[] = ["memory", "language", "reaction", "arithmetic", "typing"];
 
 describe("training guides", () => {
   it.each(SKILLS)("%s has a teaser and 3–5 complete lessons", (skill) => {
