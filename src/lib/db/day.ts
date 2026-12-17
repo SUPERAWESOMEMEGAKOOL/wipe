@@ -57,9 +57,9 @@ export async function getDailyHistory(sb: SupabaseClient): Promise<{ day: string
   const { data, error } = await sb.from("sessions").select(SELECT).eq("planned_drills->>kind", "daily").order("started_at", { ascending: true });
   if (error) throw new Error(`Could not load your daily scores: ${error.message}`);
   return (data as SessionRow[])
-    .filter((s) => isDailySession(s.planned_drills) && s.drill_runs.length > 0)
-    .map((s) => {
-      const score = dayScore(countedRuns(s.drill_runs));
-      return { day: s.started_at, total: score.total, skills: score.all.length };
-    });
+    .filter((s) => isDailySession(s.planned_drills))
+    .map((s) => ({ day: s.started_at, score: dayScore(countedRuns(s.drill_runs)) }))
+    // A day whose only runs were of a removed drill (Pattern) has nothing left to show.
+    .filter((d) => d.score.all.length > 0)
+    .map((d) => ({ day: d.day, total: d.score.total, skills: d.score.all.length }));
 }
