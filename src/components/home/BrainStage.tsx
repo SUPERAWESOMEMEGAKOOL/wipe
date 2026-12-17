@@ -17,12 +17,13 @@ export interface SkillBox {
  * the brain). Boxes keep still; only the lines move with the brain.
  */
 const PLACE: Record<AnchorName, { cls: string; from: [number, number] }> = {
-  // Three a side on wide screens; rows of two on narrow ones.
+  // Wide screens: three on the right, two on the left sitting between them (a zig-zag).
+  // Narrow screens: rows of two, then Language (the widest) alone in the middle at the bottom.
   reaction: { cls: "right-[4%] top-[10%] md:right-[22%] md:top-[14%]", from: [-40, 30] },
-  memory: { cls: "left-[4%] top-[62%] md:left-[14%] md:top-[42%]", from: [50, 0] },
+  memory: { cls: "left-[4%] top-[10%] md:left-[17%] md:top-[26%]", from: [40, 20] },
   arithmetic: { cls: "right-[4%] top-[62%] md:right-[14%] md:top-[42%]", from: [-50, 0] },
-  language: { cls: "left-[4%] bottom-[4%] md:left-[22%] md:bottom-[12%]", from: [40, -30] },
-  typing: { cls: "right-[4%] bottom-[4%] md:right-[22%] md:bottom-[12%]", from: [-40, -30] },
+  language: { cls: "inset-x-0 mx-auto w-fit bottom-[4%] md:right-auto md:mx-0 md:left-[17%] md:bottom-[26%]", from: [40, -20] },
+  typing: { cls: "left-[4%] top-[62%] md:left-auto md:top-auto md:right-[22%] md:bottom-[12%]", from: [-40, -30] },
 };
 
 /** The thought-bubble trail from the brain to each bubble: where each circle sits along the way (0–1) and its radius. */
