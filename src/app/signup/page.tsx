@@ -5,6 +5,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { NAME_MAX } from "@/lib/display-name";
 import { Button, ErrorText, Field, Page, linkClass } from "@/components/ui";
+import { PasswordField } from "@/components/PasswordField";
+import { passwordProblem } from "@/lib/password";
 
 export default function SignUpPage() {
   const [error, setError] = useState("");
@@ -14,6 +16,8 @@ export default function SignUpPage() {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    const problem = passwordProblem(String(form.get("password")));
+    if (problem) return setError(problem);
     setBusy(true);
     setError("");
     const { error } = await createClient().auth.signUp({
@@ -39,7 +43,7 @@ export default function SignUpPage() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <Field label="Name" name="name" autoComplete="nickname" maxLength={NAME_MAX} required />
         <Field label="Email" name="email" type="email" autoComplete="email" required />
-        <Field label="Password (at least 8 characters)" name="password" type="password" autoComplete="new-password" minLength={8} required />
+        <PasswordField label="Password" name="password" autoComplete="new-password" required rules />
         <ErrorText>{error}</ErrorText>
         <Button type="submit" disabled={busy}>{busy ? "Creating…" : "Create account"}</Button>
       </form>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { clearLoadCache } from "@/lib/use-load";
 import { Button, ErrorText, Field, Page, linkClass } from "@/components/ui";
+import { PasswordField } from "@/components/PasswordField";
 
 export default function LoginPage() {
   const [error, setError] = useState("");
@@ -32,7 +33,7 @@ export default function LoginPage() {
     <Page narrow title="Log in">
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <Field label="Email" name="email" type="email" autoComplete="email" required />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" required />
+        <PasswordField label="Password" name="password" autoComplete="current-password" required />
         <ErrorText>{error}</ErrorText>
         <Button type="submit" disabled={busy}>{busy ? "Logging in…" : "Log in"}</Button>
       </form>

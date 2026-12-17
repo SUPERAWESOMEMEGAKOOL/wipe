@@ -3,7 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Button, ErrorText, Field, Page } from "@/components/ui";
+import { Button, ErrorText, Page } from "@/components/ui";
+import { PasswordField } from "@/components/PasswordField";
+import { passwordProblem } from "@/lib/password";
 
 export default function UpdatePasswordPage() {
   const router = useRouter();
@@ -12,6 +14,8 @@ export default function UpdatePasswordPage() {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const password = String(new FormData(e.currentTarget).get("password"));
+    const problem = passwordProblem(password);
+    if (problem) return setError(problem);
     const { error } = await createClient().auth.updateUser({ password });
     if (error) return setError(error.message);
     router.replace("/");
@@ -20,7 +24,7 @@ export default function UpdatePasswordPage() {
   return (
     <Page narrow title="Set a new password">
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
-        <Field label="New password (at least 8 characters)" name="password" type="password" autoComplete="new-password" minLength={8} required />
+        <PasswordField label="New password" name="password" autoComplete="new-password" required rules />
         <ErrorText>{error}</ErrorText>
         <Button type="submit">Save password</Button>
       </form>
