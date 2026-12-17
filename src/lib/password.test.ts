@@ -16,6 +16,11 @@ describe("passwordProblem", () => {
   it("asks for 8 characters first", () => {
     expect(passwordProblem("Ab!")).toBe("Your password needs at least 8 characters.");
   });
+  it("does not count invisible characters (accent marks, zero-width joiners) as special", () => {
+    const msg = "Your password needs a special character (like ! ? # @).";
+    expect(passwordProblem("Edouarde\u0301")).toBe(msg);
+    expect(passwordProblem("Abcdefgh\u200d")).toBe(msg);
+  });
   it("counts accented capitals", () => {
     expect(passwordProblem("Édouard!")).toBeNull();
   });

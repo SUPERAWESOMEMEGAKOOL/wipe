@@ -12,30 +12,35 @@ export function PasswordField({ label, rules = false, ...props }: { label: strin
   const [shown, setShown] = useState(false);
   const [value, setValue] = useState("");
   const rulesId = useId();
+  const inputId = useId();
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="flex flex-col gap-1.5">
-        <Label>{label}</Label>
-        <span className="relative flex">
-          <input
-            {...props}
-            type={shown ? "text" : "password"}
-            className={`${inputClass} w-full pr-11`}
-            aria-describedby={rules ? rulesId : undefined}
-            onChange={(e) => { setValue(e.target.value); props.onChange?.(e); }}
-          />
-          <button
-            type="button"
-            onClick={() => setShown((s) => !s)}
-            aria-label={shown ? "Hide password" : "Show password"}
-            aria-pressed={shown}
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-md text-gray-500 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400"
-          >
-            <EyeIcon crossed={shown} />
-          </button>
-        </span>
-      </label>
+      {/* The eye button sits outside the <label>, so screen readers don't read it as part of the field's name. */}
+      <label htmlFor={inputId}><Label>{label}</Label></label>
+      <span className="relative flex">
+        <input
+          {...props}
+          id={inputId}
+          type={shown ? "text" : "password"}
+          // While shown as text, keyboards must not capitalise, correct or learn the password.
+          autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          className={`${inputClass} w-full pr-11`}
+          aria-describedby={rules ? rulesId : undefined}
+          onChange={(e) => { setValue(e.target.value); props.onChange?.(e); }}
+        />
+        <button
+          type="button"
+          // Keep focus (and the phone keyboard) in the password box.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setShown((s) => !s)}
+          aria-label={shown ? "Hide password" : "Show password"}
+          aria-pressed={shown}
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-md text-gray-500 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400"
+        >
+          <EyeIcon crossed={shown} />
+        </button>
+      </span>
       {rules && (
         <ul id={rulesId} className="flex flex-col gap-0.5 text-sm">
           {PASSWORD_RULES.map((r) => {

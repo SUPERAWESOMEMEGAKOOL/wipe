@@ -2,8 +2,8 @@
 export const PASSWORD_RULES: { id: "length" | "capital" | "special"; label: string; needs: string; test: (pw: string) => boolean }[] = [
   { id: "length", label: "At least 8 characters", needs: "at least 8 characters", test: (pw) => [...pw].length >= 8 },
   { id: "capital", label: "One capital letter", needs: "a capital letter", test: (pw) => /\p{Lu}/u.test(pw) },
-  // Anything that is not a letter, a number or a space.
-  { id: "special", label: "One special character (like ! ? # @)", needs: "a special character (like ! ? # @)", test: (pw) => /[^\p{L}\p{N}\s]/u.test(pw) },
+  // A visible punctuation mark or symbol (all of !"#$%&'()*+,-./:;<=>?@[\]^_`{|}~ and others), not invisible marks.
+  { id: "special", label: "One special character (like ! ? # @)", needs: "a special character (like ! ? # @)", test: (pw) => /[\p{P}\p{S}]/u.test(pw) },
 ];
 
 /** The first rule the password misses, as a sentence, or null when it meets them all. */
