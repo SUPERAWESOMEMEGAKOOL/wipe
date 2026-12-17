@@ -2,13 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { clearLoadCache } from "@/lib/use-load";
 import { Button, ErrorText, Field, Page, linkClass } from "@/components/ui";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -24,8 +22,10 @@ export default function LoginPage() {
     setBusy(false);
     if (error) return setError(error.message);
     clearLoadCache();
-    router.replace("/");
-    router.refresh();
+    // A full reload on purpose (not router.replace): links on the front page may have been prefetched
+    // while signed out, and Next.js keeps those as "redirect to /login" even after router.refresh().
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/");
   }
 
   return (
