@@ -55,6 +55,8 @@ Each drill is **one screen, one task, an instant score**, with history kept. Dri
 Refs: [Human Benchmark](https://humanbenchmark.com/) (sequence/number memory), [Brain Workshop](https://brainworkshop.sourceforge.net/) (n-back).
 
 ### 3.2 Thinking
+
+> **Removed (owner, 2026-12-17):** the Thinking skill and its Pattern drill were taken out; Wipe has five skills. Saved Pattern results stay in the database and are not loaded. See `docs/superpowers/specs/2026-12-17-remove-thinking-design.md`. The table below is kept for reference.
 | Drill | Task | Score | Difficulty knob |
 |---|---|---|---|
 | **Pattern** | 3×3 grid of shapes with one missing; pick the tile that completes it (matrix reasoning). | Accuracy + level reached | Number of rules combined, distractor similarity |
@@ -97,7 +99,7 @@ Refs: [Zetamac settings and score bands](https://quantvault.org/zetamac-practice
 
 - One **standardised** short test per skill, with fixed parameters (not adaptive in difficulty, though span tests naturally grow until failure):
   - Memory → Chain (until the first miss; changed by the owner in v1.1) + Number Hold
-  - Thinking → Pattern (fixed set of 12 MaRs-IB items, 30 s each; owner rule: use only established, openly licensed tests, never self-made items)
+  - ~~Thinking → Pattern~~ (removed 2026-12-17) (fixed set of 12 MaRs-IB items, 30 s each; owner rule: use only established, openly licensed tests, never self-made items)
   - Language → Word Burst (60 s) + Word Match (fixed set)
   - Reaction → Snap (5 trials, median; full screen, press to start each try, like Human Benchmark)
   - Arithmetic → Sprint at Zetamac defaults, **120 s**

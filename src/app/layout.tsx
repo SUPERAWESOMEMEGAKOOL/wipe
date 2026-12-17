@@ -8,7 +8,7 @@ const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat
 
 export const metadata: Metadata = {
   title: "Wipe",
-  description: "Train memory, thinking, language, reaction time, mental arithmetic and typing, and track your own progress over time.",
+  description: "Train memory, language, reaction time, mental arithmetic and typing, and track your own progress over time.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

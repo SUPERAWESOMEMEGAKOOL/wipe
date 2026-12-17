@@ -8,7 +8,7 @@ import { Button, LinkButton, Page } from "@/components/ui";
 const SCREENS = [
   {
     title: "Wipe",
-    body: "Short daily training for six skills: memory, thinking, language, reaction time, mental arithmetic and typing. One screen, one task, an instant score.",
+    body: "Short daily training for five skills: memory, language, reaction time, mental arithmetic and typing. One screen, one task, an instant score.",
   },
   {
     title: "How it works",
