@@ -43,6 +43,9 @@ export const DRILLS: Record<DrillId, DrillDef> = {
   },
 };
 
+/** True for a drill Wipe has now (saved rows can name drills that were removed, like Pattern). */
+export const isDrillId = (v: unknown): v is DrillId => typeof v === "string" && (DRILL_ORDER as string[]).includes(v);
+
 export function getDrill(id: DrillId): DrillDef {
   return DRILLS[id];
 }

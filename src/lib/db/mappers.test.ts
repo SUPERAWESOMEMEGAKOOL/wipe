@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import {
-  drillResultToRow, isUniqueViolation, rowToDrillResult, rowToSkillState, rowToTestResult, skillStateToRow,
+  drillResultToRow, isUniqueViolation, rowToDrillResult, rowToSkillState, rowToTestResult, rowsToTestResults, skillStateToRow,
 } from "./mappers";
 import type { DrillResult } from "@/lib/drills/types";
 import type { SkillState } from "@/lib/engine/skill-state";
@@ -35,6 +35,13 @@ test("skill state round-trips", () => {
 test("test result row maps to camel case", () => {
   expect(rowToTestResult({ kind: "baseline", checkpoint_number: null, drill_id: "snap", raw_score: "280", details: {}, taken_at: "2026-06-10T12:00:00Z" }))
     .toEqual({ kind: "baseline", checkpointNumber: null, drillId: "snap", rawScore: 280, details: {}, takenAt: "2026-06-10T12:00:00Z" });
+});
+
+test("test results skip drills Wipe no longer has", () => {
+  const row = { kind: "baseline" as const, checkpoint_number: null, raw_score: 5, details: {}, taken_at: "2026-06-10T12:00:00Z" };
+  const out = rowsToTestResults([{ ...row, drill_id: "chain" }, { ...row, drill_id: "retired-drill" }]);
+  expect(out).toHaveLength(1);
+  expect(out[0].drillId).toBe("chain");
 });
 
 test("isUniqueViolation", () => {

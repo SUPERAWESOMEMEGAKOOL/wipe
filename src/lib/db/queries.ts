@@ -1,11 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DRILL_ORDER } from "@/lib/drills/registry";
+import { DRILL_ORDER, isDrillId } from "@/lib/drills/registry";
 import type { DrillId, DrillResult } from "@/lib/drills/types";
 import type { SkillState } from "@/lib/engine/skill-state";
-import { drillResultToRow, isUniqueViolation, rowToDrillResult, rowToTestResult, skillStateToRow } from "./mappers";
+import { drillResultToRow, isUniqueViolation, rowToDrillResult, rowsToTestResults, skillStateToRow } from "./mappers";
 import type { DrillRunRow, Profile, SaveOutcome, Settings, TestResult, TestResultRow } from "./types";
 
-const isDrillId = (v: unknown): v is DrillId => typeof v === "string" && (DRILL_ORDER as string[]).includes(v);
 
 /** All database access goes through this file. RLS limits every query to the signed-in user. */
 
@@ -85,7 +84,7 @@ export async function getTestResults(sb: SupabaseClient): Promise<TestResult[]> 
     .select("kind, checkpoint_number, drill_id, raw_score, details, taken_at")
     .order("taken_at");
   if (error) fail("load your test results", error);
-  return (data as TestResultRow[]).map(rowToTestResult);
+  return rowsToTestResults(data as TestResultRow[]);
 }
 
 /** Saves a baseline/checkpoint result. Saving the same one twice returns "already-saved". */

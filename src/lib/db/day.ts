@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DRILL_ORDER } from "@/lib/drills/registry";
-import type { DrillId } from "@/lib/drills/types";
+import { isDrillId } from "@/lib/drills/registry";
 import { dayScore } from "@/lib/engine/daily-score";
 import { EMPTY_DAY, isDailySession, type DayState } from "@/lib/engine/day";
 
@@ -10,7 +9,6 @@ import { EMPTY_DAY, isDailySession, type DayState } from "@/lib/engine/day";
  * its session_id.
  */
 
-const isDrillId = (v: unknown): v is DrillId => typeof v === "string" && (DRILL_ORDER as string[]).includes(v);
 
 type SessionRow = {
   id: string; planned_drills: unknown; started_at: string; completed_at: string | null;

@@ -1,4 +1,5 @@
 import type { DrillResult } from "@/lib/drills/types";
+import { isDrillId } from "@/lib/drills/registry";
 import type { SkillState } from "@/lib/engine/skill-state";
 import type { DrillRunRow, SkillStateRow, TestResult, TestResultRow } from "./types";
 
@@ -52,6 +53,11 @@ export function rowToSkillState(row: SkillStateRow): SkillState {
     personalBest: row.personal_best ?? {},
     lastPlayedAt: row.last_played_at === null ? null : new Date(row.last_played_at).toISOString(),
   };
+}
+
+/** Maps loaded rows, leaving out drills Wipe no longer has (their rows stay saved). */
+export function rowsToTestResults(rows: (Omit<TestResultRow, "drill_id"> & { drill_id: string })[]): TestResult[] {
+  return rows.flatMap((r) => (isDrillId(r.drill_id) ? [rowToTestResult({ ...r, drill_id: r.drill_id })] : []));
 }
 
 export function rowToTestResult(row: TestResultRow): TestResult {
